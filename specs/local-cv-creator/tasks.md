@@ -27,7 +27,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - Owner: guardrails
 - After: T1
 - Files in scope: `src/lib/cv/redact.ts`, `tests/cv/redact.test.ts`
-- Check: `npm test` is green: a private field and a private section are replaced; the same value gets the same placeholder; a private value inside a description is replaced; "Мета" is replaced but not inside "метаданих"; "Meta" is not replaced inside "metadata"; matching ignores case; output is deterministic; restoring the redacted profile returns the original values; unknown placeholders are left untouched; for the whole sample profile, no private value appears in the redacted output.
+- Check: `npm test` is green: a private field and a private section are replaced; the same value gets the same placeholder; a private value inside a description is replaced; "Meta" is not replaced inside "metadata"; matching ignores case; output is deterministic; restoring the redacted profile returns the original values; unknown placeholders are left untouched; for the whole sample profile, no private value appears in the redacted output.
 
 ### T4: Profile state hook
 
