@@ -22,12 +22,12 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 
 ### T3: Redaction and restore
 
-- Task: Implement `redactProfile` and `restorePlaceholders` with the placeholder scheme, and the tests that prove no private value leaks.
+- Task: Implement `redactProfile` and `restorePlaceholders` with the placeholder scheme, and tests that prove only marked fields are replaced.
 - Serves: AC-7, AC-8, AC-9
 - Owner: guardrails
 - After: T1
 - Files in scope: `src/lib/cv/redact.ts`, `tests/cv/redact.test.ts`
-- Check: `npm test` is green: a private field and a private section are replaced; the same value gets the same placeholder; a private value inside a description is replaced; "Meta" is not replaced inside "metadata"; matching ignores case; output is deterministic; restoring the redacted profile returns the original values; unknown placeholders are left untouched; for the whole sample profile, no private value appears in the redacted output.
+- Check: `npm test` is green: a private field and a private section are replaced; placeholders identify their field (for example, `{start_date_1}` and `{end_date_1}`), and fields in custom sections include the section name; the same value gets the same placeholder in marked fields; matching text in other fields and descriptions stays unchanged; output is deterministic; restoring the redacted profile returns the original values; unknown placeholders are left untouched.
 
 ### T4: Profile state hook
 
@@ -54,7 +54,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - Owner: App (reviewer: guardrails)
 - After: T3, T5
 - Files in scope: `src/components/cv/PrivacyToggle.tsx`, `src/components/cv/AiViewPanel.tsx`
-- Check: manual checklist: personal information fields start as private; marking a field or a section changes the panel at once; marked items show a lock icon and the text "Private"; the panel shows placeholders and contains none of the values marked private; the notice that marks do not change the exported CV is visible.
+- Check: manual checklist: personal information fields start as private; marking a field or a section changes the panel at once; marked items show a lock icon and the text "Private"; only marked fields are replaced in the panel, and matching text in other fields stays unchanged; the notice that marks do not change the exported CV is visible.
 
 ### T7: CV preview and print styles
 
@@ -63,7 +63,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - Owner: App
 - After: T4
 - Files in scope: `src/components/cv/CvPreview.tsx`, `src/styles/cv-print.css`
-- Check: the preview updates as you type, follows the user's order and hides empty sections and entries; text such as `<script>alert(1)</script>` is shown as text; printing to PDF in Chrome and Firefox gives A4 pages with selectable text, correct Ukrainian letters, the editor hidden, entries not split where avoidable, and real values even when fields are marked private.
+- Check: the preview updates as you type, follows the user's order and hides empty sections and entries; entries with only dates or a location remain visible; text such as `<script>alert(1)</script>` is shown as text; printing to PDF in Chrome and Firefox gives A4 pages with selectable text, correct Ukrainian letters, the editor hidden, entries not split where avoidable, and real values even when fields are marked private.
 
 ### T8: JSON export, import and delete
 
@@ -90,7 +90,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - Owner: guardrails (reviewer: App)
 - After: T9
 - Files in scope: `specs/app/local-cv-creator/checklist.md` (results only; no code changes)
-- Check: each of AC-1 to AC-14 is marked passed or failed with brief evidence. Also checked: text such as `<script>` and `<img onerror=...>` in every field appears as text in the preview and in the printed output; an imported file with a very long string or a `__proto__` key is rejected or cleaned; a search of the built files finds no third-party host; the AI view contains no value marked private in a profile that has private values in descriptions.
+- Check: each of AC-1 to AC-14 is marked passed or failed with brief evidence. Also checked: text such as `<script>` and `<img onerror=...>` in every field appears as text in the preview and in the printed output; an imported file with a very long string or a `__proto__` key is rejected or cleaned; a search of the built files finds no third-party host; values in marked fields are replaced in the AI view while matching text in other fields remains unchanged.
 
 ## Layers
 

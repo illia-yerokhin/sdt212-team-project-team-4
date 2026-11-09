@@ -41,9 +41,9 @@ One folder per feature, each with `spec.md`, `plan.md` and `tasks.md`. Rename `f
 
 | Folder | Feature | Primary Owner | State |
 | --- | --- | --- | --- |
-| src, app | chat-ui | Illia Yerokhin | In process |
-| app, src | agent | Illia Yerokhin | In process |
-| src, app | local-cv-creator | Illia Yerokhin | In process |
+| src, app | chat-ui | Illia Yerokhin | Initial implementation complete |
+| app, src | agent | Illia Yerokhin | Initial implementation complete |
+| src, app | local-cv-creator | Illia Yerokhin | Initial implementation complete |
 | mcp | mcp-tools | Kyrylo Kolomiiets | planned |
 | rag | rag-materials | Andrii Moroz | planned |
 | guardrails | guardrail | Artem Ankudinov | planned |

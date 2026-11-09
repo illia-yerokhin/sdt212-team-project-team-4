@@ -1,0 +1,42 @@
+@media print {
+  /* Hide page elements, headers, navigation, buttons */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Make only the CV printable preview container visible and full width */
+  #cv-printable-preview,
+  #cv-printable-preview * {
+    visibility: visible;
+  }
+
+  #cv-printable-preview {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 15mm 20mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  .cv-section {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .cv-entry {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
