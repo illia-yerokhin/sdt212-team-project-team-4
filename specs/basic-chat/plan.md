@@ -1,5 +1,7 @@
 # basic-chat: technical plan
 
+# This is old feature, and shouldn't be processed.
+
 ## Choices
 
 - Framework: Next.js + TypeScript. Client and server routes live in one repository, with native deployment on Vercel free.
