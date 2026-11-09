@@ -10,7 +10,7 @@
 - PDF: the browser print dialog with a print stylesheet that hides the editor. It needs no dependency, keeps text selectable and handles Ukrainian letters with system fonts. The trade-off is that the browser adds its own margins and headers unless the user turns them off.
 - Fonts: the system font stack or fonts served by our own site. Nothing is loaded from third-party hosts, which also keeps the CSP strict.
 - Privacy marks: a `private` flag on sections and fields. Personal information fields start as private.
-- Redaction: pure functions `redactProfile(profile)` and `restorePlaceholders(text, mapping)`. Redaction collects the private values, gives each distinct value one placeholder, and replaces the values in every field and free text. Matching uses Unicode-aware boundaries (letters and digits on either side block a match) and ignores case, because `\b` does not work for Ukrainian letters. The mapping stays in browser memory and is never stored or sent.
+- Redaction: pure functions `redactProfile(profile)` and `restorePlaceholders(text, mapping)`. Redaction replaces only fields marked private, gives each distinct private value one placeholder, and leaves matching text in other fields unchanged. The mapping stays in browser memory and is never stored or sent.
 - JSON export and import: a downloaded file made from a Blob, and import through `FileReader`, with a size limit and schema validation. Unknown keys are dropped and keys such as `__proto__` are ignored.
 - Tests: Vitest for schema, store, redaction and import; a manual checklist for the editor, the print output and accessibility.
 

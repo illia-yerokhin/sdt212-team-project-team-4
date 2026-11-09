@@ -1,0 +1,41 @@
+import { Message, ToolRisk } from "./types";
+
+export interface TextEvent {
+  type: "text";
+  text: string;
+}
+
+export interface ToolCallEvent {
+  type: "tool_call";
+  toolCallId: string;
+  toolName: string;
+  args: any;
+  risk: ToolRisk;
+}
+
+export interface ToolResultEvent {
+  type: "tool_result";
+  toolCallId: string;
+  toolName: string;
+  result?: any;
+  error?: string;
+}
+
+export interface ToolApprovalEvent {
+  type: "tool_approval";
+  toolCallId: string;
+  toolName: string;
+  args: any;
+  resolve: (approved: boolean) => void;
+}
+
+export type ResponderEvent = TextEvent | ToolCallEvent | ToolResultEvent | ToolApprovalEvent;
+
+export interface ResponderParams {
+  history: Message[];
+  signal?: AbortSignal;
+  onEvent?: (event: ResponderEvent) => void;
+  context?: any;
+}
+
+export type Responder = (params: ResponderParams) => AsyncIterable<ResponderEvent>;

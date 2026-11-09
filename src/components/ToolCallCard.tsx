@@ -1,0 +1,89 @@
+"use client";
+
+import React from "react";
+import { ToolCallRecord } from "@/lib/types";
+
+interface ToolCallCardProps {
+  toolCall: ToolCallRecord;
+  onApprove?: () => void;
+  onDeny?: () => void;
+}
+
+export function ToolCallCard({ toolCall, onApprove, onDeny }: ToolCallCardProps) {
+  const isPending = toolCall.status === "pending_approval";
+  const isWrite = toolCall.risk === "write";
+
+  return (
+    <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-700 dark:text-slate-300 space-y-2 transition-colors">
+      <div className="flex items-center justify-between font-medium">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+          Tool: <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-indigo-700 dark:text-indigo-300 font-mono">{toolCall.toolName}</code>
+        </span>
+        <span
+          className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
+            isWrite
+              ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+              : "bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800"
+          }`}
+        >
+          {toolCall.risk}
+        </span>
+      </div>
+
+      <div>
+        <div className="text-slate-500 dark:text-slate-400 mb-0.5 font-medium">Arguments:</div>
+        <pre className="bg-slate-100 dark:bg-slate-900/80 p-2 rounded-lg text-[11px] font-mono overflow-x-auto text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800">
+          {JSON.stringify(toolCall.args, null, 2)}
+        </pre>
+      </div>
+
+      {toolCall.status === "completed" && (
+        <div>
+          <div className="text-emerald-700 dark:text-emerald-400 mb-0.5 font-medium">Result:</div>
+          <pre className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-2 rounded-lg text-[11px] font-mono overflow-x-auto text-emerald-900 dark:text-emerald-200">
+            {JSON.stringify(toolCall.result, null, 2)}
+          </pre>
+        </div>
+      )}
+
+      {toolCall.status === "denied" && (
+        <div className="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2 rounded-lg font-medium">
+          Action denied by user.
+        </div>
+      )}
+
+      {toolCall.status === "failed" && (
+        <div className="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2 rounded-lg font-medium">
+          Failed: {toolCall.error || "Unknown execution error"}
+        </div>
+      )}
+
+      {isPending && isWrite && (
+        <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+          <div className="text-amber-700 dark:text-amber-300 font-medium text-[11px]">
+            Approval required: this tool modifies your data.
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onDeny}
+              className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
+              aria-label={`Deny ${toolCall.toolName}`}
+            >
+              Deny
+            </button>
+            <button
+              type="button"
+              onClick={onApprove}
+              className="px-2.5 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm"
+              aria-label={`Approve ${toolCall.toolName}`}
+            >
+              Approve
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
