@@ -132,10 +132,13 @@ describe("create_quiz tool", () => {
     expect(quizStore.get("call_y")?.status).toBe("offered");
   });
 
-  it("keeps only real sources, with titles from the store", async () => {
+  it("keeps only sources the agent may read here, with titles from the store", async () => {
     const res = sourceStore.save({ kind: "job_posting", title: "Real posting", origin: { type: "paste" }, text: "t" });
     if (!res.ok) throw new Error();
-    await defaultToolRegistry.execute("create_quiz", { ...args, sourceIds: [res.source.id, "src_fake", "profile"] }, { toolCallId: "call_z", conversationId: "c1", lastUserText: "quiz" });
+    sourceStore.setAttached("c1", res.source.id, true);
+    const unattached = sourceStore.save({ kind: "note", title: "Not attached", origin: { type: "paste" }, text: "u" });
+    if (!unattached.ok) throw new Error();
+    await defaultToolRegistry.execute("create_quiz", { ...args, sourceIds: [res.source.id, unattached.source.id, "src_fake", "profile"] }, { toolCallId: "call_z", conversationId: "c1", lastUserText: "quiz" });
     expect(quizStore.get("call_z")?.sources).toEqual([{ id: res.source.id, title: "Real posting" }]);
   });
 

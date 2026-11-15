@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ToolCallRecord } from "@/lib/types";
+import { sourceStore } from "@/lib/context/sourceStore";
 
 interface ToolCallCardProps {
   toolCall: ToolCallRecord;
@@ -20,6 +21,18 @@ const APPROVAL_COPY: Record<
     note: "Only the private-safe version is shared: names, contacts and other marked details are replaced with placeholders. Sharing stays on until you turn it off in the Context panel.",
     approveLabel: "Share CV",
     doneText: "CV shared with the assistant (private-safe version).",
+  },
+  request_source_access: {
+    title: "The assistant asks to read a saved material",
+    body: (args) => {
+      const title = typeof args?.id === "string" ? sourceStore.get(args.id)?.title : undefined;
+      const what = title ? `Material: “${title}”.` : "";
+      const why = typeof args?.reason === "string" && args.reason ? ` Reason given: “${args.reason}”` : "";
+      return (what + why).trim();
+    },
+    note: "Approving attaches this material to the conversation, so it is also sent with your next messages. You can detach it in the Context panel.",
+    approveLabel: "Allow",
+    doneText: "Material attached and shared with the assistant.",
   },
 };
 

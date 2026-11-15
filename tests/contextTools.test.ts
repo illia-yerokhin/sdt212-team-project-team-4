@@ -29,12 +29,28 @@ describe("context tools", () => {
     expect(out.result.sources[0]).toMatchObject({ id: res.source.id, attached: true, kind: "Job posting" });
   });
 
-  it("get returns the untrusted envelope", async () => {
+  it("get returns the untrusted envelope for a material attached to this conversation", async () => {
     const res = sourceStore.save({ kind: "note", title: "N", origin: { type: "paste" }, text: "hello" });
     if (!res.ok) throw new Error();
-    const out = await defaultToolRegistry.execute("get_context_source", { id: res.source.id });
+    sourceStore.setAttached("c1", res.source.id, true);
+    const out = await defaultToolRegistry.execute("get_context_source", { id: res.source.id }, { conversationId: "c1" });
     expect(out.success).toBe(true);
     expect(out.result).toMatchObject({ trust: "untrusted", truncated: false, content: "hello" });
+  });
+
+  it("get refuses saved materials that are not attached to this conversation", async () => {
+    const res = sourceStore.save({ kind: "job_posting", title: "Other posting", origin: { type: "paste" }, text: "PRIVATE BODY" });
+    if (!res.ok) throw new Error();
+    const notAttached = await defaultToolRegistry.execute("get_context_source", { id: res.source.id }, { conversationId: "c1" });
+    expect(notAttached.success).toBe(false);
+    expect(notAttached.error).toMatch(/request_source_access/);
+    expect(JSON.stringify(notAttached)).not.toContain("PRIVATE BODY");
+
+    sourceStore.setAttached("c2", res.source.id, true);
+    const otherConversation = await defaultToolRegistry.execute("get_context_source", { id: res.source.id }, { conversationId: "c1" });
+    expect(otherConversation.success).toBe(false);
+    const noConversation = await defaultToolRegistry.execute("get_context_source", { id: res.source.id });
+    expect(noConversation.success).toBe(false);
   });
 
   it("get errors for unknown or path-like ids", async () => {
@@ -63,7 +79,8 @@ describe("context tools", () => {
   it("truncates long sources within the cap", async () => {
     const res = sourceStore.save({ kind: "note", title: "N", origin: { type: "paste" }, text: "y".repeat(MAX_SOURCE_CHARS) });
     if (!res.ok) throw new Error();
-    const out = await defaultToolRegistry.execute("get_context_source", { id: res.source.id });
+    sourceStore.setAttached("c1", res.source.id, true);
+    const out = await defaultToolRegistry.execute("get_context_source", { id: res.source.id }, { conversationId: "c1" });
     expect(out.result.content.length).toBe(MAX_SOURCE_CHARS);
   });
 });

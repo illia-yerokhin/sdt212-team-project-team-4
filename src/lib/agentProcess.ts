@@ -41,6 +41,7 @@ const LABELS: Record<string, [running: string, done: string]> = {
   create_quiz: ["Building a quiz", "Built a quiz"],
   rename_conversation: ["Renaming the conversation", "Renamed the conversation"],
   request_cv_access: ["Asking to read your CV", "Read your shared CV"],
+  request_source_access: ["Asking to read a saved material", "Read a saved material"],
 };
 
 function sourceTitle(tc: ToolCallRecord): string {

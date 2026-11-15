@@ -163,6 +163,12 @@ export function ContextPanel({
                 </div>
                 {adding && <AddSourceForms onSave={onSave} onDone={() => setAdding(false)} onFetchLink={onFetchLink} />}
 
+                {librarySources.length > 0 && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    The assistant reads only materials attached to this conversation. For others it asks you first.
+                  </p>
+                )}
+
                 {librarySources.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
                     No materials yet. Add a job posting to get answers about a specific position.

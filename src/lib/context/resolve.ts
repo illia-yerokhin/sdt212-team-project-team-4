@@ -33,6 +33,21 @@ export function getAvailableSource(id: string, deps: ContextDeps = defaultDeps):
   return deps.store.get(id);
 }
 
+/**
+ * What the agent may read without asking: sources attached to this conversation,
+ * and the profile when the user shares it. Other library items need the user's
+ * approval first (request_source_access).
+ */
+export function getReadableSource(
+  id: string,
+  conversationId: string | undefined,
+  deps: ContextDeps = defaultDeps
+): ContextSource | null {
+  if (id === PROFILE_SOURCE_ID) return getAvailableSource(id, deps);
+  if (!conversationId || !deps.store.getAttached(conversationId).includes(id)) return null;
+  return deps.store.get(id);
+}
+
 export function listSourceMeta(conversationId: string | undefined, deps: ContextDeps = defaultDeps): SourceMeta[] {
   const attached = new Set(conversationId ? deps.store.getAttached(conversationId) : []);
   return listAvailableSources(deps).map((s) => toMeta(s, attached.has(s.id)));

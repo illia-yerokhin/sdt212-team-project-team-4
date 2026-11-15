@@ -1,7 +1,7 @@
 import { ToolDefinition, ToolContext } from "./registry";
 import { CreateQuizArgs, CreateQuizArgsSchema, MAX_QUIZ_QUESTIONS, Quiz } from "../quiz/schema";
 import { quizStore } from "../quiz/quizStore";
-import { getAvailableSource } from "../context/resolve";
+import { getReadableSource } from "../context/resolve";
 
 export interface CreateQuizResult {
   quizId: string;
@@ -56,9 +56,10 @@ export const createQuizTool: ToolDefinition<CreateQuizArgs, CreateQuizResult> = 
     const conversationId: string | undefined = context?.conversationId;
     if (!quizId || !conversationId) throw new Error("Missing tool call or conversation id in execution context.");
 
-    // Only list sources that exist and the agent may read; titles come from the store, not from the model.
+    // Only list sources the agent may read in this conversation (they are summarised for grading);
+    // titles come from the store, not from the model.
     const sources = (args.sourceIds ?? [])
-      .map((id) => getAvailableSource(id))
+      .map((id) => getReadableSource(id, conversationId))
       .filter((s): s is NonNullable<typeof s> => !!s)
       .map((s) => ({ id: s.id, title: s.title }));
 

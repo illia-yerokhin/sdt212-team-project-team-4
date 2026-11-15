@@ -16,7 +16,10 @@ Core operating principles:
    - When you use a material, name it by its title. Keep placeholders like {company_1} as they are; do not guess the hidden values.
 `;
 
-const CONTEXT_TOOLS_RULE = `   - Use list_context_sources and get_context_source to look at the user's saved materials when a question depends on them. If nothing relevant is saved, ask the user to add it in the Context panel.
+const CONTEXT_TOOLS_RULE = `   - Use list_context_sources and get_context_source to look at the user's materials when a question depends on them. You may read only materials attached to this conversation (attached: true). If nothing relevant is saved, ask the user to add it in the Context panel.
+`;
+
+const SOURCE_ACCESS_RULE = `   - If the user's request needs a saved material that is not attached, call request_source_access with its id and a short reason; the user approves it in the chat. Ask only for what the request needs. If they deny, continue without it.
 `;
 
 const CV_ACCESS_RULE = `   - If you need the user's CV and it is not shared (profileShared: false), call request_cv_access with a short reason; the user approves it in the chat. Do not just tell them to change settings. If they deny, continue without the CV.
@@ -53,7 +56,8 @@ export function buildSystemPrompt(toolNames: Iterable<string> = []): string {
   }
   const hasContextTools = names.has("list_context_sources") && names.has("get_context_source");
   const hasQuiz = names.has("create_quiz");
-  const cvRule = names.has("request_cv_access") ? CV_ACCESS_RULE : "";
+  const cvRule =
+    (names.has("request_cv_access") ? CV_ACCESS_RULE : "") + (names.has("request_source_access") ? SOURCE_ACCESS_RULE : "");
   return INTRO + (hasContextTools ? CONTEXT_TOOLS_RULE : "") + cvRule + (hasQuiz ? QUIZ_SECTION + CLOSING(5) : CLOSING(4));
 }
 
@@ -63,4 +67,5 @@ export const CAREER_ASSISTANT_SYSTEM_PROMPT = buildSystemPrompt([
   "get_context_source",
   "create_quiz",
   "request_cv_access",
+  "request_source_access",
 ]);
