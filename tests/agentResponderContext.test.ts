@@ -47,6 +47,7 @@ describe("agentResponder: job-context and tool messages", () => {
   it("runs every tool call of a step and sends results as tool messages, not system", async () => {
     const res = sourceStore.save({ kind: "note", title: "N", origin: { type: "paste" }, text: "body" });
     if (!res.ok) throw new Error();
+    sourceStore.setAttached("c1", res.source.id, true);
     mockFetch([
       [toolCall("a", "list_context_sources", {}), toolCall("b", "get_context_source", { id: res.source.id })],
       ['0:"answer"'],
