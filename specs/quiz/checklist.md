@@ -1,0 +1,20 @@
+# quiz: verification checklist
+
+Owner: Illia Yerokhin (`App`)
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| AC-1: Quiz card with title, role, sources (with the "Untrusted" label), question count and questions in order | PASS | `QuizCard.tsx` renders the header and the sources with `UntrustedBadge`; `QuizToolCard.tsx` is mapped to `create_quiz` in `toolCards.tsx`. |
+| AC-2: Labelled multi-line field with a counter for open questions, labelled radio group for single choice | PASS | `QuestionField.tsx` (fieldset with legend, counter up to `MAX_ANSWER_CHARS`, radiogroup). |
+| AC-3: Submit with a confirmation naming skipped questions; Start / Not now for agent-started quizzes; inputs locked after submit | PASS | `QuizCard.tsx`; `create_quiz` saves an "offered" quiz when the user did not ask (`tests/quiz.test.ts`); `QuizStore.setAnswer` ignores changes after submit (`tests/quiz.test.ts`). |
+| AC-4: Results card with score, summary, per-question verdict (icon and text), score, feedback, model answer, weak topics, "New quiz on weak topics", evaluating and error states with Retry | PASS | `QuizResultsCard.tsx`; states can be switched on the `/dev` preview. |
+| AC-5: Works at 375 px and with the keyboard only; labels everywhere; verdicts not by colour alone | PARTIAL | Implemented: labelled fields, verdict icon plus text, full-width card in the chat. Not yet checked manually at 375 px. |
+| AC-6: Rubric never shown before submit, including in the tool-call view | PASS | `QuizCard.tsx` never renders the rubric; the `create_quiz` result returns no rubric (`tests/quiz.test.ts` asserts the rubric text is absent). |
+| AC-7: `create_quiz` is a read tool with validated arguments and named errors | PASS | `CreateQuizArgsSchema` (3–10 questions, options rules, at most 30% single choice, rubric required, questions about the posting itself rejected); `tests/quiz.test.ts`. |
+| AC-8: Quiz, drafts and results stored only in the browser, survive reload, removed with "Clear all data" or with their conversation | PASS | `QuizStore` (`tests/quiz.test.ts`); `useConversations.ts` calls `quizStore.deleteByConversation` / `clearAll`. |
+| AC-9: Evaluation request holds questions, rubrics, ordered `{question, answer}` pairs and a source summary; no history, no key in the body, no unredacted profile | PASS | `buildEvaluationRequest` (`tests/quiz.test.ts` checks the order and the absence of `messages`); the key goes in the `Authorization` header; sources are limited to those the agent could read, and the profile is the redacted text. |
+| AC-10: Result validated against a schema; invalid output shown as an error with Retry | PASS | `reconcileResult` and `evaluateQuiz` (`tests/quizEvaluate.test.ts`: structured output, JSON fallback, `invalid_output`); empty answers are forced to "skipped" and the overall score is recomputed. |
+| AC-11: Answers, questions and sources treated as data; grading instructions in answers do not change the grade | PASS (prompt), NOT RUN (models) | The grader prompt encloses answers in delimited blocks that an answer cannot close (`tests/quizEvaluate.test.ts`). The run with hostile answers on real models (T10, `tests/quizEval/cases.ts`) has not been done yet. |
+| AC-12: Conversation gets a user message with the answers and an assistant message with the results | PASS | `QuizToolCard.tsx` calls `appendExchange`; `answersToUserMessage` and `resultToMarkdown` (`tests/quiz.test.ts`). |
+| AC-13: `position-quiz` skill: gather context first, prefer open questions, ground questions, list sources, never invent experience | PASS | `skills/position-quiz/SKILL.md`; the same rules are in the system prompt section built by `buildSystemPrompt` (`tests/systemPrompt.test.ts`). |
+| AC-14: Evaluation errors use the existing error kinds | PASS | `/api/quiz/evaluate` maps errors with `mapProviderError`; provider errors are rethrown, not hidden (`tests/quizEvaluate.test.ts`). |
