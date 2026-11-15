@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Conversation } from "@/lib/types";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Plus, Trash2, MessageSquare, Settings as SettingsIcon, Sun, Moon, FileText } from "lucide-react";
+import { Plus, Trash2, MessageSquare, Settings as SettingsIcon, Sun, Moon, FileText, BriefcaseBusiness } from "lucide-react";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -82,6 +82,9 @@ export function ConversationList({
         >
           <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           <span>CV & Profile Builder</span>
+        </Link>
+        <Link href="/jobs" className="w-full flex items-center justify-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 font-medium py-2 px-4 rounded-xl transition border border-slate-200/80 dark:border-slate-700 text-sm shadow-sm">
+          <BriefcaseBusiness className="w-4 h-4 text-blue-600 dark:text-blue-400" /><span>DOU vacancies</span>
         </Link>
       </div>
 

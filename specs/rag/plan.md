@@ -1,6 +1,6 @@
 # rag: technical plan
 
-> Status: placeholder. To be refined before work starts.
+> Status: original proposal. The implemented DOU architecture and limits are documented in [DOU search and local RAG](../dou-rag/spec.md).
 
 ## Choices
 

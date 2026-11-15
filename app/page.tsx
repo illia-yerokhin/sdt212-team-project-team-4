@@ -112,6 +112,7 @@ export default function Home() {
             {activeConversation?.title || "Job Search Assistant"}
           </span>
           <div className="flex items-center gap-2">
+            <Link href="/jobs" className="text-xs text-blue-600 dark:text-blue-400 font-medium bg-slate-200/60 dark:bg-slate-800 px-2 py-1 rounded-lg">Jobs</Link>
             <Link
               href="/cv"
               className="text-xs text-blue-600 dark:text-blue-400 font-medium bg-slate-200/60 dark:bg-slate-800 px-2 py-1 rounded-lg"

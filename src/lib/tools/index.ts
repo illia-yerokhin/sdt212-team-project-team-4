@@ -6,6 +6,7 @@ import { getContextSourceTool } from "./getContextSource";
 import { createQuizTool } from "./createQuiz";
 import { requestCvAccessTool } from "./requestCvAccess";
 import { requestSourceAccessTool } from "./requestSourceAccess";
+import { searchDouTool, searchVacancyMaterialsTool } from "./vacancies";
 
 // Register default tools
 defaultToolRegistry.register(getCurrentDatetimeTool);
@@ -15,6 +16,8 @@ defaultToolRegistry.register(getContextSourceTool);
 defaultToolRegistry.register(createQuizTool);
 defaultToolRegistry.register(requestCvAccessTool);
 defaultToolRegistry.register(requestSourceAccessTool);
+defaultToolRegistry.register(searchDouTool);
+defaultToolRegistry.register(searchVacancyMaterialsTool);
 
 export {
   defaultToolRegistry,
@@ -25,4 +28,6 @@ export {
   createQuizTool,
   requestCvAccessTool,
   requestSourceAccessTool,
+  searchDouTool,
+  searchVacancyMaterialsTool,
 };

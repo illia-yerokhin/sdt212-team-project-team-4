@@ -10,28 +10,29 @@
 | --- | --- |
 | Illia Yerokhin| App |
 | Kyrylo Kolomiiets | MCP |
-| Andrii Moroz | RAG |
+| Andrii Moroz | DOU RAG and career skills |
 | Artem Ankudinov | guardrails |
 
 
 ## Architecture
 
 - Components:
-  - Web client: chat UI with a context panel (saved job postings, CV text, notes, files) and in-chat quiz forms; CV builder at `/cv`. Match report and interview screens later.
+  - Web client: chat UI with a context panel, quiz forms and selected career skills; CV builder at `/cv`; automatic DOU import and local retrieval at `/jobs`.
   - Server API routes, all stateless:
     - `/api/chat`: proxy to the LLM. It forwards the user's own API key for a single request and never stores or logs it. It validates the request body, adds attached materials as one delimited data block, and adds allowlisted MCP tools for tool-capable models.
     - `/api/key-check`: verifies a key against OpenRouter.
     - `/api/quiz/evaluate`: grades submitted quiz answers with the user's key.
     - `/api/context/fetch-link`: fetches one page from the job-site allowlist for the "Add link" flow. No key involved.
     - `/api/mcp`: the in-app MCP server.
+    - `/api/jobs/dou`: bounded import from DOU's official public RSS feed; no AI key or CV is forwarded.
   - Local storage: conversations, CV profile, context materials and quizzes with results, all in the user's browser.
   - LLM provider: OpenRouter, used with each user's own API key (bring your own key). The team holds no LLM key.
   - MCP servers and Agent Skills: the tools the agent selects and calls.
     - Server-run tools come from the in-app MCP server, filtered by an allowlist with a risk level per tool. Only `read` tools run in chat until server-run tools have an approval flow.
     - Browser-run tools: context tools, quiz creation, and demo tools.
-    - Skill files are in `skills/`; there is no skill loader yet.
-    - RAG will be exposed to the agent through these tools.
-  - RAG module: retrieval over the user's profile and vacancies, and over allowlisted preparation sources. It returns cited fragments, or says that nothing was found. The profile is a JSON document of sections that the user builds, with privacy marks on sections and fields (see Data privacy).
+    - Two selected career skills have a build-time bundled catalog and server-owned read-only loader; existing job-context and quiz instruction files are preserved.
+    - Browser RAG tools search and save DOU vacancies after approval, or retrieve saved passages locally. General chat also retrieves passages automatically for models without tools.
+  - RAG module: BM25 retrieval over saved vacancy descriptions with cited fragments or explicit not_found; the CV is not indexed. Selected comparison/interview skills use one full saved vacancy snapshot and optional privacy-filtered professional CV evidence.
   - Guardrails: input and output checks, limits, human approval of actions, and the browser-side replacement of sensitive profile values with placeholders.
   - Tests and evaluation.
 - Deployment: Vercel free plan
@@ -43,7 +44,8 @@
   - The user can delete the profile and any conversation at any time.
   - The page loads no third-party scripts, because any script on the page could read the stored key.
   - Vacancy and web text is treated as data for the model, never as instructions. Web sources are limited to a fixed allowlist.
-  - The CV reaches the model only in its redacted (placeholder) form, and only after the user shares it: either with the "Share my CV" switch, or by approving the agent's request.
+  - In General chat, the CV reaches the model in its redacted (placeholder) form after the user shares it with the "Share my CV" switch or approves the agent's request.
+  - Selected career skills use a distinct, explicit sharing flow: comparison requires visible professional CV evidence; interview CV inclusion is optional and off by default. Contacts and private fields/sections are omitted before the request; the user previews exactly which evidence is included. General Context attachments are not sent in this mode.
 
 ## Features
 
@@ -55,7 +57,8 @@ One folder per feature in `specs/`, each with `spec.md`, `plan.md` and `tasks.md
 | specs/agent, specs/basic-chat | agent | Illia Yerokhin | done |
 | specs/local-cv-creator | local-cv-creator | Illia Yerokhin | done |
 | specs/mcp | mcp-tools | Kyrylo Kolomiiets | done |
-| specs/rag | rag-materials | Andrii Moroz | planned |
+| specs/rag, specs/dou-rag | DOU vacancy import and local RAG | Andrii Moroz | implemented |
+| specs/skills | CV comparison and interview preparation | Andrii Moroz | implemented |
 | specs/guardrails | guardrail | Artem Ankudinov | done |
 | specs/job-context | job-context (posting, CV, files, links as untrusted context) | Illia Yerokhin | done (agent access to `fetch_job_posting` waits for server-run approval) |
 | specs/quiz | quiz (position quiz, open-ended answers, model evaluation) | Illia Yerokhin | done |

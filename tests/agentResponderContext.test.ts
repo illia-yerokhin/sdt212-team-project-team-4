@@ -6,6 +6,9 @@ vi.mock("../src/lib/keyStore", () => ({ getKey: () => "sk-or-test" }));
 import { agentResponder, toModelToolResult } from "../src/lib/agentResponder";
 import { sourceStore } from "../src/lib/context/sourceStore";
 import type { ResponderEvent } from "../src/lib/responder";
+import { careerTask } from "./careerFixture";
+import { vacancy } from "./jobsFixture";
+import { vacancyStore } from "../src/lib/jobs/store";
 
 function streamResponse(lines: string[]): Response {
   const body = new ReadableStream({
@@ -118,6 +121,41 @@ describe("agentResponder: job-context and tool messages", () => {
     expect(toModelToolResult({ iso: "x" })).toMatchObject({ trust: "tool_output", result: { iso: "x" } });
     const env = { trust: "untrusted", content: "c" };
     expect(toModelToolResult(env)).toBe(env);
+  });
+
+  it("isolates career tasks from Context attachments and refuses hallucinated access/write tools", async () => {
+    const saved = sourceStore.save({ kind: "note", title: "Unrelated", origin: { type: "paste" }, text: "PRIVATE_ATTACHMENT_MUST_STAY_LOCAL" });
+    if (!saved.ok) throw new Error();
+    sourceStore.setAttached("career", saved.source.id, true);
+    mockFetch([
+      [toolCall("read", "get_context_source", { id: saved.source.id }), toolCall("cv", "request_cv_access", { reason: "Read private CV" }), toolCall("write", "rename_conversation", { title: "Forbidden" })],
+      ['0:"Practice question"'],
+    ]);
+    const renamed = vi.fn();
+    const events = await run([{ id: "1", role: "user", content: "Start practice", createdAt: 0 }], {
+      conversationId: "career", careerTask: careerTask("interview-preparation"), onRenameConversation: renamed,
+    });
+    expect(renamed).not.toHaveBeenCalled();
+    expect(sourceStore.getShareProfile()).toBe(false);
+    expect(events.some((event) => event.type === "tool_approval")).toBe(false);
+    expect(events.filter((event) => event.type === "tool_result")).toHaveLength(3);
+    expect(events.filter((event) => event.type === "tool_result").every((event: any) => event.error?.includes("unavailable"))).toBe(true);
+    expect(bodies[0].tools.map((tool: any) => tool.name)).toEqual(["search_vacancy_materials"]);
+    expect(bodies[0].contextSources).toBeUndefined();
+    expect(JSON.stringify(bodies)).not.toContain("PRIVATE_ATTACHMENT_MUST_STAY_LOCAL");
+  });
+
+  it("marks same-step writes as tainted when a vacancy search introduces untrusted data", async () => {
+    Object.assign(window, { dispatchEvent: vi.fn(() => true) });
+    vacancyStore.upsert([vacancy()]);
+    mockFetch([
+      [toolCall("search", "search_vacancy_materials", { query: "Docker" }), toolCall("rename", "rename_conversation", { title: "Changed" })],
+      ['0:"Done"'],
+    ]);
+    const events = await run([{ id: "1", role: "user", content: "hello", createdAt: 0 }], { conversationId: "rag-taint" }, (event) => event.resolve(false));
+    expect(events.find((event) => event.type === "tool_call" && event.toolName === "rename_conversation")).toMatchObject({ tainted: true });
+    expect(events.some((event) => event.type === "sources")).toBe(true);
+    expect(bodies[1].messages.find((message: any) => message.role === "tool").content[0].result).toMatchObject({ trust: "tool_output" });
   });
 });
 

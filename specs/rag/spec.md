@@ -1,6 +1,6 @@
 # rag: specification
 
-> Status: placeholder. This holds only the smallest slice that later retrieval work builds on. The owner refines it before work starts. Owner: RAG module.
+> Status: original proposal, superseded for the first implementation by [DOU search and local RAG](../dou-rag/spec.md). The original scope below is retained for comparison. Owner: RAG module.
 
 ## User goal
 

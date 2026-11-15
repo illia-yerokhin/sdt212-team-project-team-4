@@ -1,4 +1,4 @@
-import { Message, ToolRisk } from "./types";
+import { CitationSource, Message, ToolRisk } from "./types";
 
 export interface TextEvent {
   type: "text";
@@ -33,7 +33,12 @@ export interface ToolApprovalEvent {
   resolve: (approved: boolean) => void;
 }
 
-export type ResponderEvent = TextEvent | ToolCallEvent | ToolResultEvent | ToolApprovalEvent;
+export interface SourcesEvent {
+  type: "sources";
+  sources: CitationSource[];
+}
+
+export type ResponderEvent = TextEvent | ToolCallEvent | ToolResultEvent | ToolApprovalEvent | SourcesEvent;
 
 export interface ResponderParams {
   history: Message[];

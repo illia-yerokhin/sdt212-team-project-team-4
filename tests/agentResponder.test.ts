@@ -3,6 +3,10 @@ import { z } from "zod";
 import { agentResponder } from "../src/lib/agentResponder";
 import { defaultToolRegistry } from "../src/lib/tools";
 import type { ToolDefinition } from "../src/lib/tools/registry";
+import { MemoryStorage, vacancy } from "./jobsFixture";
+import { VACANCY_STORAGE_KEY } from "../src/lib/jobs/store";
+import { careerTask } from "./careerFixture";
+import { careerMessageContext } from "../src/lib/skills/context";
 
 const mockState = vi.hoisted(() => ({
   key: "test-openrouter-key",
@@ -182,6 +186,51 @@ describe("agentResponder", () => {
     ).toHaveLength(1);
   });
 
+  it("retrieves local passages automatically and emits source cards without tool calls", async () => {
+    const storage = new MemoryStorage();
+    storage.setItem(VACANCY_STORAGE_KEY, JSON.stringify([vacancy()]));
+    vi.stubGlobal("window", { localStorage: storage });
+    queueResponses(dataStreamResponse('0:"Docker is required."\n'));
+    const events = [];
+    for await (const event of agentResponder({ history: [{ id: "q", role: "user", content: "Docker requirements", createdAt: 1 }] })) events.push(event);
+    expect(events[0]).toMatchObject({ type: "sources", sources: [{ url: vacancy().sourceUrl }] });
+    expect(mockState.fetchCalls[0].body.retrieval.fragments[0].text).toContain("Docker");
+    expect(mockState.fetchCalls[0].body.messages.every((message: any) => message.role !== "system")).toBe(true);
+  });
+
+  it("sends a complete selected career context without unrelated RAG retrieval or older private sessions", async () => {
+    const task = careerTask();
+    const stamp = careerMessageContext(task);
+    queueResponses(dataStreamResponse('0:"A grounded comparison"\n'));
+    const events = [];
+    for await (const event of agentResponder({
+      history: [
+        { id: "old", role: "assistant", content: "Previously shared private information", createdAt: 1, career: { ...stamp, revision: "old-profile" } },
+        { id: "q", role: "user", content: "Compare my CV", createdAt: 2, career: stamp },
+      ], context: { careerTask: task },
+    })) events.push(event);
+    expect(events[0]).toMatchObject({ type: "sources", sources: [{ url: task.vacancy.sourceUrl }] });
+    const body = mockState.fetchCalls[0].body;
+    expect(body.careerTask.vacancy.description).toBe(task.vacancy.description);
+    expect(body.retrieval).toBeUndefined();
+    expect(JSON.stringify(body.messages)).not.toContain("Previously shared private information");
+    expect(body.messages).toHaveLength(1);
+  });
+
+  it("continues the same interview using previous answers but omits skill messages in general chat", async () => {
+    const task = careerTask("interview-preparation"); const stamp = careerMessageContext(task);
+    const history = [
+      { id: "answer", role: "user" as const, content: "I used PostgreSQL indexes.", createdAt: 1, career: stamp },
+      { id: "question", role: "assistant" as const, content: "What tradeoff did you consider?", createdAt: 2, career: stamp },
+      { id: "next", role: "user" as const, content: "Write performance versus read performance.", createdAt: 3, career: stamp },
+    ];
+    for await (const _event of agentResponder({ history, context: { careerTask: task } })) { /* collect requests */ }
+    expect(mockState.fetchCalls[0].body.messages).toHaveLength(3);
+    for await (const _event of agentResponder({ history: [...history, { id: "general", role: "user", content: "General question", createdAt: 4 }] })) { /* collect requests */ }
+    expect(mockState.fetchCalls[1].body.careerTask).toBeUndefined();
+    expect(mockState.fetchCalls[1].body.messages).toEqual([{ role: "user", content: "General question" }]);
+  });
+
   it("waits for approval before executing a local write tool", async () => {
     setupLocalTools(localTool("local_write", "write"));
     queueResponses(
@@ -209,7 +258,7 @@ describe("agentResponder", () => {
       result: { ok: true },
     });
     expect(mockState.executionCalls).toHaveLength(1);
-    await iterator.return(undefined);
+    await iterator.return?.(undefined);
   });
 
   it("correlates and emits one MCP result without executing it locally", async () => {
@@ -283,7 +332,7 @@ describe("agentResponder", () => {
       toolCallId: "early-call",
       error: expect.stringContaining("No server-side result"),
     });
-    await iterator.return(undefined);
+    await iterator.return?.(undefined);
   });
 
   it("ignores an MCP result that has no matching pending call", async () => {

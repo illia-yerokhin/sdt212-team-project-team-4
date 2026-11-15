@@ -1,6 +1,6 @@
 # rag: tasks
 
-> Status: placeholder. Task IDs are provisional.
+> Status: original task proposal. See [DOU search and local RAG](../dou-rag/spec.md) for implemented scope, acceptance criteria, and verification. The tasks below describe the earlier saved-vacancy-only proposal.
 
 ### T1: Chunker
 

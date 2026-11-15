@@ -8,6 +8,8 @@ import { ToolCard } from "./toolCards";
 import { TypingDots } from "./TypingDots";
 import { ProcessLog } from "./ProcessLog";
 import { isPinnedToolCall } from "@/lib/agentProcess";
+import { normalizeVacancyUrl } from "@/lib/jobs/schema";
+import { SKILL_LABELS } from "@/lib/skills/catalog";
 
 interface MessageBubbleProps {
   message: Message;
@@ -38,6 +40,7 @@ export function MessageBubble({ message, onApproveTool, onDenyTool, isStreaming 
     >
       <div className="text-xs text-slate-400 dark:text-slate-500 mb-1 px-1 font-medium">
         {isUser ? "You" : "Career Assistant"}
+        {!isUser && message.career && <span className="ml-2 rounded bg-blue-50 px-2 py-0.5 text-[10px] text-blue-700 dark:bg-slate-800 dark:text-blue-300">{SKILL_LABELS[message.career.skillName] ?? "Career skill"}</span>}
       </div>
 
       <div
@@ -87,16 +90,21 @@ export function MessageBubble({ message, onApproveTool, onDenyTool, isStreaming 
                       {children}
                     </td>
                   ),
-                  a: ({ href, children }) => (
+                  a: ({ href, children }) => {
+                    const sourceUrl = href ? normalizeVacancyUrl(href) : null;
+                    const isKnownJob = /^(?:https?:\/\/(?:www\.)?work\.ua)?\/(?:en\/)?jobs\/|^(?:https?:\/\/jobs\.dou\.ua)?\/companies\/[^/]+\/vacancies\//i.test(href ?? "");
+                    if (isKnownJob && (!sourceUrl || !message.sources?.some((source) => source.url === sourceUrl))) return <span title="This vacancy was not returned by retrieval">{children} (unverified source)</span>;
+                    return (
                     <a
-                      href={href}
+                      href={sourceUrl ?? href}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300"
                     >
                       {children}
                     </a>
-                  ),
+                    );
+                  },
                   code: ({ children, className }) => {
                     const isInline = !className;
                     return isInline ? (
@@ -116,6 +124,18 @@ export function MessageBubble({ message, onApproveTool, onDenyTool, isStreaming 
             ) : null}
           </div>
           </>
+        )}
+
+        {!isUser && Boolean(message.sources?.length) && (
+          <div className="mt-3 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+            <p className="text-xs font-semibold text-slate-500">Retrieved vacancy sources</p>
+            {message.sources!.map((source) => (
+              <div key={source.sourceId} className="text-xs">
+                <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline dark:text-blue-400">{source.title}</a>
+                <p className="mt-0.5 text-slate-500">{source.importedManually ? "Manually imported" : "Downloaded"} {new Date(source.fetchedAt).toLocaleDateString("en-GB")} · Saved snapshot</p>
+              </div>
+            ))}
+          </div>
         )}
 
         {pinned.length > 0 && (
