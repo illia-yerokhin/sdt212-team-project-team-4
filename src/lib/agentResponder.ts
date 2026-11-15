@@ -4,6 +4,8 @@ import { getSettings } from "./settings";
 import { defaultToolRegistry } from "./tools";
 import { mapProviderError } from "./errors";
 import { MAX_TOOL_STEPS } from "./agentLimits";
+import { redactFreeText, restoreFreeText, inspectAndFrameInput, scrubSensitiveOutput } from "./guardrails";
+import { profileStore } from "./cv/profileStore";
 
 interface StreamToolCall {
   toolCallId: string;
@@ -116,10 +118,18 @@ export const agentResponder: Responder = async function* ({
     parameters: t.jsonSchema,
   }));
 
-  let currentMessages = history.map((m) => ({
-    role: m.role,
-    content: m.content,
-  }));
+  const storedProfile = profileStore.load().profile;
+  const combinedMapping: Record<string, string> = {};
+
+  let currentMessages = history.map((m) => {
+    if (m.role === "user") {
+      const { redactedText, mapping } = redactFreeText(m.content, storedProfile);
+      Object.assign(combinedMapping, mapping);
+      const { sanitizedText } = inspectAndFrameInput(redactedText);
+      return { role: m.role, content: sanitizedText };
+    }
+    return { role: m.role, content: m.content };
+  });
 
   let stepCount = 0;
 
@@ -173,8 +183,9 @@ export const agentResponder: Responder = async function* ({
       if (!chunk) return [];
 
       if (chunk.type === "text") {
-        accumulatedText += chunk.text;
-        return [{ type: "text", text: chunk.text }];
+        const safeText = restoreFreeText(scrubSensitiveOutput(chunk.text, key), combinedMapping);
+        accumulatedText += safeText;
+        return [{ type: "text", text: safeText }];
       }
 
       if (chunk.type === "tool_call") {
