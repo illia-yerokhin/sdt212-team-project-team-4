@@ -167,7 +167,7 @@ describe("agentResponder", () => {
     const events = await collectEvents();
 
     expect(mockState.executionCalls).toEqual([
-      { name: "local_read", args: { value: 1 }, context: undefined },
+      { name: "local_read", args: { value: 1 }, context: { toolCallId: "local-1" } },
     ]);
     expect(events.map((event) => event.type)).toEqual([
       "tool_call",
@@ -177,7 +177,7 @@ describe("agentResponder", () => {
     const nextRequestMessages = mockState.fetchCalls[1].body.messages;
     expect(
       nextRequestMessages.filter((message: any) =>
-        message.content.includes('"local":"read-result"'),
+        JSON.stringify(message).includes('"local":"read-result"'),
       ),
     ).toHaveLength(1);
   });
@@ -250,7 +250,7 @@ describe("agentResponder", () => {
     const nextRequestMessages = mockState.fetchCalls[1].body.messages;
     expect(
       nextRequestMessages.filter((message: any) =>
-        message.content.includes('"MCP topics"'),
+        JSON.stringify(message).includes('"MCP topics"'),
       ),
     ).toHaveLength(1);
   });
@@ -319,7 +319,7 @@ describe("agentResponder", () => {
     const nextRequestMessages = mockState.fetchCalls[1].body.messages;
     expect(
       nextRequestMessages.filter((message: any) =>
-        message.content.includes("No server-side result was received"),
+        JSON.stringify(message).includes("No server-side result was received"),
       ),
     ).toHaveLength(1);
   });

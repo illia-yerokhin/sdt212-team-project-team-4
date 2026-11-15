@@ -62,7 +62,7 @@ export function Composer({
   const isOverLimit = charCount > MAX_MESSAGE_CHARS;
 
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 space-y-2">
+    <div className="w-full max-w-4xl 2xl:max-w-5xl mx-auto p-3 sm:p-4 space-y-2">
       {validationError && (
         <div
           role="alert"

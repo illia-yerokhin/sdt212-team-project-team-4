@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Conversation, Message, ChatError, ToolCallRecord } from "@/lib/types";
 import { Responder } from "@/lib/responder";
 import { trimHistory } from "@/lib/limits";
@@ -8,6 +8,15 @@ import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
 import { ErrorBanner } from "./ErrorBanner";
 import { mapProviderError } from "@/lib/errors";
+import { useContextLibrary } from "@/hooks/useContextLibrary";
+import { ContextPanel } from "./context/ContextPanel";
+import { AttachedChips } from "./context/AttachedChips";
+import { PROFILE_SOURCE_ID } from "@/lib/context/schema";
+import { QuizActions, QuizActionsContext } from "./quiz/QuizToolCard";
+import { conversationStorage } from "@/lib/storage";
+import { fetchLinkViaServer } from "@/lib/context/fetchLinkClient";
+import { finalizeProcess, moveTextToProcess } from "@/lib/agentProcess";
+import { ChatScrollContext } from "./chatScroll";
 
 interface ChatWindowProps {
   conversation: Conversation | null;
@@ -31,15 +40,32 @@ export function ChatWindow({
   const [lastUserText, setLastUserText] = useState<string>("");
   const abortControllerRef = useRef<AbortController | null>(null);
   const pendingApprovalResolvers = useRef<Map<string, (approved: boolean) => void>>(new Map());
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isContextOpen, setIsContextOpen] = useState(false);
+  const library = useContextLibrary(conversation?.id ?? null);
 
-  // Auto-scroll to bottom
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  // Follow new content only while the user is at the bottom. Only the message list is
+  // scrolled: scrollIntoView would also scroll the page's overflow-hidden ancestors and
+  // push the whole layout up.
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
+  const FOLLOW_THRESHOLD_PX = 80;
+
+  const handleScroll = () => {
+    const el = scrollAreaRef.current;
+    if (!el) return;
+    followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_THRESHOLD_PX;
   };
 
+  const scrollContext = useMemo(() => ({ pauseAutoScroll: () => { followRef.current = false; } }), []);
+
   useEffect(() => {
-    scrollToBottom();
+    followRef.current = true;
+  }, [conversation?.id]);
+
+  useEffect(() => {
+    const el = scrollAreaRef.current;
+    if (!el || !followRef.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [conversation?.messages, isStreaming]);
 
   const handleStop = () => {
@@ -111,6 +137,8 @@ export function ChatWindow({
       messages: activeMessages,
     });
 
+    // Sending a message means the user wants to see the reply.
+    followRef.current = true;
     setIsStreaming(true);
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -119,6 +147,7 @@ export function ChatWindow({
       const historyToPass = trimHistory(messagesWithUser);
       const executionContext = {
         conversationId: conversation.id,
+        lastUserText: text,
         onRenameConversation: (newTitle: string) => {
           onRenameConversation(conversation.id, newTitle);
         },
@@ -149,7 +178,10 @@ export function ChatWindow({
             args: event.args,
             risk: event.risk,
             status: event.risk === "write" ? "pending_approval" : "executing",
+            tainted: event.tainted,
           };
+          // Text written before a tool call is a step note, not the final answer.
+          assistantMessage = moveTextToProcess(assistantMessage);
           assistantMessage = {
             ...assistantMessage,
             toolCalls: [...(assistantMessage.toolCalls || []), newToolCall],
@@ -168,7 +200,7 @@ export function ChatWindow({
               ? {
                   ...tc,
                   result: event.result,
-                  status: (event.error ? "failed" : "completed") as ToolCallRecord["status"],
+                  status: (event.denied ? "denied" : event.error ? "failed" : "completed") as ToolCallRecord["status"],
                   error: event.error,
                 }
               : tc
@@ -191,9 +223,40 @@ export function ChatWindow({
         setCurrentError(mapped);
       }
     } finally {
+      // No text after the last tool step: the last note was the answer.
+      const finalized = finalizeProcess(assistantMessage);
+      if (finalized !== assistantMessage) {
+        assistantMessage = finalized;
+        activeMessages = [...messagesWithUser, assistantMessage];
+        onSaveConversation({ ...updatedConv, updatedAt: Date.now(), messages: activeMessages });
+      }
       setIsStreaming(false);
       abortControllerRef.current = null;
     }
+  };
+
+  // Quiz cards append the submitted answers and the evaluation as normal messages,
+  // so follow-up questions work with the existing history. Storage is read at append
+  // time, so this stays correct if the user switched conversations meanwhile.
+  const quizActions: QuizActions = {
+    canAct: !disabled && !isStreaming,
+    appendExchange: (conversationId, userText, assistantText) => {
+      const target = conversationStorage.get(conversationId) as Conversation | null;
+      if (!target) return;
+      const now = Date.now();
+      onSaveConversation({
+        ...target,
+        updatedAt: now,
+        messages: [
+          ...target.messages,
+          { id: `msg_u_quiz_${now}`, role: "user", content: userText, createdAt: now },
+          { id: `msg_a_quiz_${now}`, role: "assistant", content: assistantText, createdAt: now + 1 },
+        ],
+      });
+    },
+    sendMessage: (text) => {
+      if (!disabled && !isStreaming) sendMessage(text);
+    },
   };
 
   const handleRetry = () => {
@@ -203,10 +266,10 @@ export function ChatWindow({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden transition-colors duration-150">
+    <div className="flex-1 min-h-0 flex flex-col bg-slate-50 dark:bg-slate-950 overflow-clip transition-colors duration-150">
       {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-8 py-4">
-        <div className="max-w-4xl mx-auto">
+      <div ref={scrollAreaRef} onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 md:px-8 py-4">
+        <div className="max-w-4xl 2xl:max-w-5xl mx-auto">
           {!conversation || conversation.messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center min-h-[50vh] text-center p-8 space-y-3">
               <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center font-bold text-xl shadow-sm">
@@ -220,16 +283,20 @@ export function ChatWindow({
               </p>
             </div>
           ) : (
-            conversation.messages.map((msg) => (
-              <MessageBubble
-                key={msg.id}
-                message={msg}
-                onApproveTool={handleApproveTool}
-                onDenyTool={handleDenyTool}
-              />
-            ))
+            <ChatScrollContext.Provider value={scrollContext}>
+            <QuizActionsContext.Provider value={quizActions}>
+              {conversation.messages.map((msg, i) => (
+                <MessageBubble
+                  key={msg.id}
+                  message={msg}
+                  onApproveTool={handleApproveTool}
+                  onDenyTool={handleDenyTool}
+                  isStreaming={isStreaming && i === conversation.messages.length - 1 && msg.role === "assistant"}
+                />
+              ))}
+            </QuizActionsContext.Provider>
+            </ChatScrollContext.Provider>
           )}
-          <div ref={messagesEndRef} />
         </div>
       </div>
 
@@ -242,6 +309,15 @@ export function ChatWindow({
           onOpenSettings={onOpenSettings}
         />
 
+        {conversation && (
+          <AttachedChips
+            items={library.attachedSources.map((s) => ({ id: s.id, title: s.title, kind: s.kind, chars: s.text.length }))}
+            libraryCount={library.sources.filter((s) => s.id !== PROFILE_SOURCE_ID).length}
+            onDetach={(id) => library.toggleAttach(id, false)}
+            onOpenPanel={() => setIsContextOpen(true)}
+          />
+        )}
+
         <Composer
           onSend={sendMessage}
           onStop={handleStop}
@@ -249,6 +325,20 @@ export function ChatWindow({
           disabled={disabled}
         />
       </div>
+
+      <ContextPanel
+        isOpen={isContextOpen && !!conversation}
+        onClose={() => setIsContextOpen(false)}
+        sources={library.sources}
+        attachedIds={library.attachedIds}
+        shareProfile={library.shareProfile}
+        profileAvailable={library.profileAvailable}
+        onToggleShareProfile={library.setShareProfile}
+        onToggleAttach={library.toggleAttach}
+        onDelete={library.remove}
+        onSave={library.save}
+        onFetchLink={fetchLinkViaServer}
+      />
     </div>
   );
 }

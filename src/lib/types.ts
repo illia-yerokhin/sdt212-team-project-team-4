@@ -11,6 +11,8 @@ export interface ToolCallRecord {
   result?: any;
   status: "pending_approval" | "approved" | "denied" | "executing" | "completed" | "failed";
   error?: string;
+  /** The reply had received untrusted content before this call was proposed. */
+  tainted?: boolean;
 }
 
 export interface Message {
@@ -19,6 +21,16 @@ export interface Message {
   content: string;
   createdAt: number;
   toolCalls?: ToolCallRecord[];
+  /**
+   * Text the assistant wrote between tool steps. Shown in the collapsed work log,
+   * not as the answer. `beforeTool` is the index of the tool call that followed it.
+   */
+  processNotes?: ProcessNote[];
+}
+
+export interface ProcessNote {
+  beforeTool: number;
+  text: string;
 }
 
 export interface Conversation {

@@ -11,6 +11,8 @@ export interface ToolCallEvent {
   toolName: string;
   args: any;
   risk: ToolRisk;
+  /** Untrusted content (attached materials, read sources) was in this reply's context. */
+  tainted?: boolean;
 }
 
 export interface ToolResultEvent {
@@ -19,6 +21,8 @@ export interface ToolResultEvent {
   toolName: string;
   result?: any;
   error?: string;
+  /** The user denied a write tool. */
+  denied?: boolean;
 }
 
 export interface ToolApprovalEvent {

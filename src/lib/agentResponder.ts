@@ -2,8 +2,13 @@ import { Responder, ResponderEvent, ResponderParams } from "./responder";
 import { getKey } from "./keyStore";
 import { getSettings } from "./settings";
 import { defaultToolRegistry } from "./tools";
+import { UNTRUSTED_RESULT_TOOLS } from "./tools/getContextSource";
 import { mapProviderError } from "./errors";
 import { MAX_TOOL_STEPS } from "./agentLimits";
+import { buildAttachedBlock } from "./context/resolve";
+import { MAX_CONTEXT_CHARS } from "./context/schema";
+import { UNTRUSTED_NOTICE } from "./context/untrusted";
+import type { ChatMessage } from "./chatRequest";
 import { redactFreeText, restoreFreeText, inspectAndFrameInput, scrubSensitiveOutput } from "./guardrails";
 import { profileStore } from "./cv/profileStore";
 
@@ -29,6 +34,12 @@ type DataStreamChunk =
   | { type: "tool_call"; call: StreamToolCall }
   | { type: "tool_result"; toolCallId: string; result: unknown }
   | { type: "error"; message: string };
+
+/** Wraps a tool result for the model. Envelopes from context tools are kept as they are. */
+export function toModelToolResult(result: unknown): unknown {
+  if (isRecord(result) && result.trust === "untrusted") return result;
+  return { trust: "tool_output", notice: UNTRUSTED_NOTICE, result: result ?? null };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -112,6 +123,19 @@ export const agentResponder: Responder = async function* ({
   const settings = getSettings();
   const model = settings.selectedModel;
 
+  // Attached materials (job-context): sent as a separate, server-validated data block.
+  const conversationId: string | undefined = context?.conversationId;
+  const attached = conversationId
+    ? buildAttachedBlock(conversationId)
+    : { items: [], totalChars: 0, overBudget: false };
+  if (attached.overBudget) {
+    throw new Error(
+      `Attached materials are ${attached.totalChars.toLocaleString()} characters; the limit is ${MAX_CONTEXT_CHARS.toLocaleString()}. Detach a source in the Context panel and try again.`,
+    );
+  }
+  // Untrusted content is in this reply's context from the start if anything is attached.
+  let tainted = attached.items.length > 0;
+
   const clientTools = defaultToolRegistry.list().map((t) => ({
     name: t.name,
     description: t.description,
@@ -121,15 +145,19 @@ export const agentResponder: Responder = async function* ({
   const storedProfile = profileStore.load().profile;
   const combinedMapping: Record<string, string> = {};
 
-  let currentMessages = history.map((m) => {
-    if (m.role === "user") {
-      const { redactedText, mapping } = redactFreeText(m.content, storedProfile);
-      Object.assign(combinedMapping, mapping);
-      const { sanitizedText } = inspectAndFrameInput(redactedText);
-      return { role: m.role, content: sanitizedText };
-    }
-    return { role: m.role, content: m.content };
-  });
+  // Only user/assistant text goes back; the system prompt is server-owned.
+  // User messages go through the guardrails exactly as integrated on master.
+  let currentMessages: ChatMessage[] = history
+    .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim())
+    .map((m) => {
+      if (m.role === "user") {
+        const { redactedText, mapping } = redactFreeText(m.content, storedProfile);
+        Object.assign(combinedMapping, mapping);
+        const { sanitizedText } = inspectAndFrameInput(redactedText);
+        return { role: "user" as const, content: sanitizedText };
+      }
+      return { role: "assistant" as const, content: m.content };
+    });
 
   let stepCount = 0;
 
@@ -147,6 +175,7 @@ export const agentResponder: Responder = async function* ({
         messages: currentMessages,
         model,
         tools: clientTools,
+        contextSources: attached.items.length > 0 ? attached.items : undefined,
       }),
       signal,
     });
@@ -194,6 +223,10 @@ export const agentResponder: Responder = async function* ({
         }
 
         const localTool = defaultToolRegistry.get(chunk.call.toolName);
+        // A write proposed after untrusted content entered this reply (or next to a call
+        // that reads untrusted content in the same step) is flagged on its approval card.
+        const writeTainted =
+          tainted || calls.some(({ call }) => UNTRUSTED_RESULT_TOOLS.has(call.toolName));
         const pending: PendingToolCall = {
           call: chunk.call,
           localTool,
@@ -216,6 +249,7 @@ export const agentResponder: Responder = async function* ({
             toolName: chunk.call.toolName,
             args: chunk.call.args,
             risk: localTool ? localTool.risk : "read",
+            tainted: localTool?.risk === "write" ? writeTainted : undefined,
           },
         ];
 
@@ -315,22 +349,20 @@ export const agentResponder: Responder = async function* ({
       break;
     }
 
-    const resultMessages: Array<{ role: "system"; content: string }> = [];
-    const assistantContent =
-      accumulatedText ||
-      (calls.length === 1
-        ? `[Tool Call: ${calls[0].call.toolName}]`
-        : calls.map(({ call }) => `[Tool Call: ${call.toolName}]`).join("\n"));
+    const results: Array<{ call: StreamToolCall; result: unknown }> = [];
 
     for (const pending of calls) {
       const { call, localTool } = pending;
 
       let toolResult: unknown;
       let toolError: string | undefined;
+      let denied: boolean | undefined;
+      const execContext = { ...context, toolCallId: call.toolCallId };
 
       if (!localTool) {
         if (pending.serverResultReceived) {
           toolResult = pending.serverResult;
+          if (UNTRUSTED_RESULT_TOOLS.has(call.toolName)) tainted = true;
         } else {
           toolError = `No server-side result was received for tool "${call.toolName}".`;
           toolResult = { error: toolError };
@@ -339,12 +371,13 @@ export const agentResponder: Responder = async function* ({
         const execution = await defaultToolRegistry.execute(
           localTool.name,
           call.args,
-          context,
+          execContext,
         );
         toolResult = execution.success
           ? execution.result
           : { error: execution.error };
         toolError = execution.error;
+        if (execution.success && UNTRUSTED_RESULT_TOOLS.has(localTool.name)) tainted = true;
       } else {
         if (!pending.approvalPromise) {
           throw new Error(`Missing approval state for tool "${localTool.name}".`);
@@ -355,13 +388,16 @@ export const agentResponder: Responder = async function* ({
           const execution = await defaultToolRegistry.execute(
             localTool.name,
             call.args,
-            context,
+            execContext,
           );
           toolResult = execution.success
             ? execution.result
             : { error: execution.error };
+          toolError = execution.error;
+          denied = false;
         } else {
           toolResult = { error: "Action denied by the user." };
+          denied = true;
         }
       }
 
@@ -371,18 +407,38 @@ export const agentResponder: Responder = async function* ({
         toolName: call.toolName,
         result: toolResult,
         error: toolError,
+        ...(denied !== undefined ? { denied } : {}),
       };
 
-      resultMessages.push({
-        role: "system",
-        content: `Tool Result for ${call.toolName}: ${JSON.stringify(toolResult)}`,
-      });
+      results.push({ call, result: toolResult });
     }
 
+    if (signal?.aborted) break;
+
+    // Tool calls and results go back as proper assistant/tool messages (never `system`).
     currentMessages = [
       ...currentMessages,
-      { role: "assistant", content: assistantContent },
-      ...resultMessages,
+      {
+        role: "assistant",
+        content: [
+          ...(accumulatedText ? [{ type: "text" as const, text: accumulatedText }] : []),
+          ...results.map(({ call }) => ({
+            type: "tool-call" as const,
+            toolCallId: call.toolCallId,
+            toolName: call.toolName,
+            args: call.args,
+          })),
+        ],
+      },
+      {
+        role: "tool",
+        content: results.map(({ call, result }) => ({
+          type: "tool-result" as const,
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          result: toModelToolResult(result),
+        })),
+      },
     ];
   }
 };

@@ -19,3 +19,52 @@ body {
   margin: 0;
   padding: 0;
 }
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  /* No page-level horizontal scrollbar from a few pixels of overflow. */
+  overflow-x: clip;
+}
+
+/*
+ * Scrollbars stay invisible until the pointer is over the scrolling area, then show
+ * as a thin, theme-coloured bar. Scrolling with wheel, touch and keys is unchanged.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover,
+*:focus-within {
+  scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+}
+
+.dark *:hover,
+.dark *:focus-within {
+  scrollbar-color: rgb(71 85 105 / 0.8) transparent;
+}
+
+/* Browsers without scrollbar-color (older Safari) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.55);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
