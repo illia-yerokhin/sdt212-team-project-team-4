@@ -2,17 +2,33 @@
 
 import React from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Message } from "@/lib/types";
-import { ToolCallCard } from "./ToolCallCard";
+import { ToolCard } from "./toolCards";
+import { TypingDots } from "./TypingDots";
+import { ProcessLog } from "./ProcessLog";
+import { isPinnedToolCall } from "@/lib/agentProcess";
 
 interface MessageBubbleProps {
   message: Message;
   onApproveTool?: (toolCallId: string) => void;
   onDenyTool?: (toolCallId: string) => void;
+  /** This assistant message is the reply currently being generated. */
+  isStreaming?: boolean;
 }
 
-export function MessageBubble({ message, onApproveTool, onDenyTool }: MessageBubbleProps) {
+export function MessageBubble({ message, onApproveTool, onDenyTool, isStreaming }: MessageBubbleProps) {
   const isUser = message.role === "user";
+  // Quiz forms need the full width of the chat column.
+  const hasQuiz = message.toolCalls?.some((tc) => tc.toolName === "create_quiz") ?? false;
+  // While waiting for the user's approval the turn is theirs, so no "working" dots.
+  const awaitingUser = message.toolCalls?.some((tc) => tc.status === "pending_approval") ?? false;
+  const showDots = !isUser && !!isStreaming && !awaitingUser;
+  const hasBody = !!message.content || (message.toolCalls?.length ?? 0) > 0 || (message.processNotes?.length ?? 0) > 0;
+  // Work steps go into the collapsed log; the quiz form and write actions stay visible.
+  const indexed = (message.toolCalls ?? []).map((toolCall, index) => ({ index, toolCall }));
+  const processSteps = indexed.filter(({ toolCall }) => !isPinnedToolCall(toolCall));
+  const pinned = indexed.filter(({ toolCall }) => isPinnedToolCall(toolCall));
 
   return (
     <div
@@ -25,7 +41,7 @@ export function MessageBubble({ message, onApproveTool, onDenyTool }: MessageBub
       </div>
 
       <div
-        className={`max-w-[85%] md:max-w-[75%] rounded-2xl px-4 py-3 shadow-sm transition-colors ${
+        className={`${hasQuiz ? "w-full" : "max-w-[92%] sm:max-w-[85%] lg:max-w-[75%]"} rounded-2xl px-4 py-3 shadow-sm transition-colors ${
           isUser
             ? "bg-blue-600 text-white rounded-tr-sm"
             : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-tl-sm"
@@ -36,10 +52,41 @@ export function MessageBubble({ message, onApproveTool, onDenyTool }: MessageBub
             {message.content}
           </div>
         ) : (
+          <>
+          <ProcessLog
+            steps={processSteps}
+            notes={message.processNotes ?? []}
+            isStreaming={isStreaming}
+            onApproveTool={onApproveTool}
+            onDenyTool={onDenyTool}
+          />
           <div className="prose prose-sm max-w-none text-slate-800 dark:text-slate-100 break-words leading-relaxed">
             {message.content ? (
               <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
                 components={{
+                  // GFM tables: wide tables scroll inside the bubble instead of stretching the page.
+                  table: ({ children }) => (
+                    <div className="not-prose my-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                      <table className="min-w-full border-collapse text-xs">{children}</table>
+                    </div>
+                  ),
+                  thead: ({ children }) => <thead className="bg-slate-100 dark:bg-slate-800">{children}</thead>,
+                  tr: ({ children }) => (
+                    <tr className="border-b border-slate-200 dark:border-slate-700 last:border-b-0 even:bg-slate-50/60 dark:even:bg-slate-800/40">
+                      {children}
+                    </tr>
+                  ),
+                  th: ({ children, style }) => (
+                    <th style={style} className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                      {children}
+                    </th>
+                  ),
+                  td: ({ children, style }) => (
+                    <td style={style} className="px-3 py-2 align-top text-slate-700 dark:text-slate-300">
+                      {children}
+                    </td>
+                  ),
                   a: ({ href, children }) => (
                     <a
                       href={href}
@@ -68,19 +115,25 @@ export function MessageBubble({ message, onApproveTool, onDenyTool }: MessageBub
               </ReactMarkdown>
             ) : null}
           </div>
+          </>
         )}
 
-        {/* Display attached tool calls if any */}
-        {message.toolCalls && message.toolCalls.length > 0 && (
-          <div className="mt-3 space-y-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-            {message.toolCalls.map((tc) => (
-              <ToolCallCard
+        {pinned.length > 0 && (
+          <div className={`space-y-2 ${message.content ? "mt-3 border-t border-slate-100 dark:border-slate-800 pt-2" : ""}`}>
+            {pinned.map(({ toolCall: tc }) => (
+              <ToolCard
                 key={tc.toolCallId}
                 toolCall={tc}
                 onApprove={onApproveTool ? () => onApproveTool(tc.toolCallId) : undefined}
-                onDeny={onDenyTool ? () => onDenyTool(tc.toolCallId) : undefined}
+                onDenyTool={onDenyTool ? () => onDenyTool(tc.toolCallId) : undefined}
               />
             ))}
+          </div>
+        )}
+
+        {showDots && (
+          <div className={hasBody ? "mt-2" : undefined}>
+            <TypingDots />
           </div>
         )}
       </div>

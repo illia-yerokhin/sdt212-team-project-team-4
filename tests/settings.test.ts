@@ -55,6 +55,7 @@ describe("settings", () => {
 
   it("checks tool capability correctly", () => {
     expect(isModelToolCapable("openai/gpt-4o-mini")).toBe(true);
+    expect(isModelToolCapable("google/gemma-4-31b-it:free")).toBe(true);
     expect(isModelToolCapable("deepseek/deepseek-chat")).toBe(false);
     expect(isModelToolCapable("custom/unknown-model")).toBe(false);
   });

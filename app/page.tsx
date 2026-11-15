@@ -55,14 +55,14 @@ export default function Home() {
 
   if (!isLoaded || !isInitialized || !mounted) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500 text-sm">
+      <div className="flex h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500 text-sm">
         Loading assistant...
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-150">
+    <div className="fixed inset-0 flex overflow-clip bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-150">
       {/* Mobile Sidebar Overlay */}
       {isMobileMenuOpen && (
         <div
@@ -97,7 +97,7 @@ export default function Home() {
       </div>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-full min-w-0 bg-white dark:bg-slate-950 transition-colors duration-150">
+      <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-clip bg-white dark:bg-slate-950 transition-colors duration-150">
         {/* Mobile Header Bar */}
         <header className="flex md:hidden items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white transition-colors">
           <button
@@ -108,7 +108,7 @@ export default function Home() {
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
-          <span className="font-semibold text-sm truncate max-w-[180px]">
+          <span className="flex-1 min-w-0 px-2 text-center font-semibold text-sm truncate">
             {activeConversation?.title || "Job Search Assistant"}
           </span>
           <div className="flex items-center gap-2">
@@ -154,7 +154,7 @@ export default function Home() {
         )}
 
         {/* Chat Window */}
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 flex flex-col overflow-clip">
           <ChatWindow
             conversation={activeConversation}
             responder={activeResponder}

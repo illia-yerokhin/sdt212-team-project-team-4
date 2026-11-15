@@ -39,14 +39,14 @@ export function CvWorkspace() {
 
   if (!isLoaded) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500 text-sm">
+      <div className="flex h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500 text-sm">
         Loading CV Profile...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-150">
+    <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-150">
       {/* Top Navigation & Action Header */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 md:px-8 py-3 transition-colors">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
@@ -248,7 +248,7 @@ export function CvWorkspace() {
               </button>
             </div>
 
-            <div className="max-h-[calc(100vh-140px)] overflow-y-auto rounded-2xl">
+            <div className="max-h-[calc(100dvh-140px)] overflow-y-auto rounded-2xl">
               {desktopRightTab === "preview" ? (
                 <CvPreview profile={profile} />
               ) : (

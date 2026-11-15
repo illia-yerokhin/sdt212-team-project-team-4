@@ -47,4 +47,6 @@ One folder per feature, each with `spec.md`, `plan.md` and `tasks.md`. Rename `f
 | mcp | mcp-tools | Kyrylo Kolomiiets | planned |
 | rag | rag-materials | Andrii Moroz | planned |
 | guardrails | guardrail | Artem Ankudinov | planned |
+| specs/job-context | job-context (gather posting, CV, files, links as untrusted context) | Illia Yerokhin | implemented and adapted to MCP (agent access to `fetch_job_posting` waits for server-run approval), not committed |
+| specs/quiz | quiz (position quiz, open-ended answers, model evaluation) | Illia Yerokhin | implemented and adapted to MCP, not committed |
 | tests| tests | every member in their own modules | planned ||
