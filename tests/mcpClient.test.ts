@@ -112,6 +112,57 @@ describe("discoverMcpTools", () => {
     expectConnectionsClosed();
   });
 
+  it("removes root schema metadata without mutating or changing the discovered schema", async () => {
+    const discoveredSchema = {
+      type: "object",
+      properties: {
+        role: {
+          type: "string",
+          minLength: 1,
+          maxLength: 100,
+          description: "Job role",
+        },
+      },
+      required: ["role"],
+      additionalProperties: false,
+      $schema: "http://json-schema.org/draft-07/schema#",
+    };
+    mockState.discoveredTools = [
+      { ...makeTool(), inputSchema: discoveredSchema },
+    ];
+
+    const [tool] = await discoverMcpTools(SERVER_ID, SERVER_URL);
+
+    expect(tool.jsonSchema).toEqual({
+      type: "object",
+      properties: {
+        role: {
+          type: "string",
+          minLength: 1,
+          maxLength: 100,
+          description: "Job role",
+        },
+      },
+      required: ["role"],
+      additionalProperties: false,
+    });
+    expect(discoveredSchema).toEqual({
+      type: "object",
+      properties: {
+        role: {
+          type: "string",
+          minLength: 1,
+          maxLength: 100,
+          description: "Job role",
+        },
+      },
+      required: ["role"],
+      additionalProperties: false,
+      $schema: "http://json-schema.org/draft-07/schema#",
+    });
+    expectConnectionsClosed();
+  });
+
   it("rejects a server that is not allowlisted", async () => {
     await expect(discoverMcpTools("unknown-server", SERVER_URL)).rejects.toThrow(
       "not allowlisted",

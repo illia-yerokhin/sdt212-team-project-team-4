@@ -3,9 +3,10 @@ import { streamText, tool, jsonSchema } from "ai";
 import { getOpenRouterProvider } from "@/lib/provider";
 import { CAREER_ASSISTANT_SYSTEM_PROMPT } from "@/lib/systemPrompt";
 import { MAX_HISTORY_MESSAGES, validateMessage } from "@/lib/limits";
-import { MAX_BODY_BYTES, MAX_TOOL_STEPS } from "@/lib/agentLimits";
-import { mapProviderError } from "@/lib/errors";
+import { MAX_BODY_BYTES } from "@/lib/agentLimits";
+import { getProviderErrorDiagnostics, mapProviderError } from "@/lib/errors";
 import { isModelToolCapable } from "@/lib/settings";
+import { discoverMcpTools } from "@/lib/mcp/client";
 
 export async function POST(req: NextRequest) {
   let userKey = "";
@@ -85,19 +86,62 @@ export async function POST(req: NextRequest) {
     const provider = getOpenRouterProvider(userKey);
     const modelInstance = provider(model);
 
-    // 4. Configure tools only if model is marked tool-capable AND tools were sent
+    // 4. Configure local browser tools and allowlisted MCP tools for capable models.
     const toolCapable = isModelToolCapable(model);
     let configuredTools: Record<string, any> | undefined = undefined;
 
-    if (toolCapable && Array.isArray(rawTools) && rawTools.length > 0) {
-      configuredTools = {};
-      for (const t of rawTools) {
-        if (t.name && t.parameters) {
-          configuredTools[t.name] = tool({
-            description: t.description || "",
-            parameters: jsonSchema(t.parameters),
-          });
+    if (toolCapable) {
+      const mcpServerUrl = process.env.MCP_SERVER_URL?.trim();
+      if (!mcpServerUrl) {
+        throw new Error("MCP_SERVER_URL is required to connect to the allowlisted MCP server.");
+      }
+
+      const mcpTools = await discoverMcpTools(
+        "job-search-assistant",
+        mcpServerUrl,
+      );
+
+      for (const mcpTool of mcpTools) {
+        if (mcpTool.risk !== "read") {
+          throw new Error(
+            `MCP tool "${mcpTool.name}" has risk "${mcpTool.risk}" and cannot be executed without an approval flow.`,
+          );
         }
+      }
+
+      const mcpToolNames = new Set(mcpTools.map((mcpTool) => mcpTool.name));
+      if (
+        Array.isArray(rawTools) &&
+        rawTools.some((browserTool: any) => mcpToolNames.has(browserTool?.name))
+      ) {
+        throw new Error("Browser tool definitions cannot shadow allowlisted MCP tools.");
+      }
+
+      const toolDefinitions: Record<string, any> = {};
+
+      if (Array.isArray(rawTools)) {
+        for (const t of rawTools) {
+          if (t.name && t.parameters) {
+            toolDefinitions[t.name] = tool({
+              description: t.description || "",
+              parameters: jsonSchema(t.parameters),
+            });
+          }
+        }
+      }
+
+      for (const mcpTool of mcpTools) {
+        toolDefinitions[mcpTool.name] = tool({
+          description: mcpTool.description,
+          parameters: jsonSchema<Record<string, unknown>>(
+            mcpTool.jsonSchema,
+          ),
+          execute: async (args) => mcpTool.execute(args),
+        });
+      }
+
+      if (Object.keys(toolDefinitions).length > 0) {
+        configuredTools = toolDefinitions;
       }
     }
 
@@ -107,12 +151,12 @@ export async function POST(req: NextRequest) {
       system: CAREER_ASSISTANT_SYSTEM_PROMPT,
       messages,
       tools: configuredTools,
-      maxSteps: MAX_TOOL_STEPS,
+      maxSteps: 1,
       onError: ({ error }) => {
-        // Log technical error details on server without exposing the key
-        const errMsg = error instanceof Error ? error.message : String(error);
-        const scrubbed = userKey ? errMsg.split(userKey).join("[REDACTED]") : errMsg;
-        console.error("OpenRouter stream error:", scrubbed);
+        const diagnostics = getProviderErrorDiagnostics(error, userKey);
+        if (diagnostics) {
+          console.error("OpenRouter stream error:", diagnostics);
+        }
       },
     });
 

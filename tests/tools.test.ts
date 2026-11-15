@@ -9,6 +9,15 @@ describe("Demo Tools", () => {
       expect(getCurrentDatetimeTool.runsOn).toBe("client");
     });
 
+    it("uses a strict-compatible empty input schema", () => {
+      expect(getCurrentDatetimeTool.jsonSchema).toEqual({
+        type: "object",
+        properties: {},
+        required: [],
+        additionalProperties: false,
+      });
+    });
+
     it("returns ISO date, formatted string, and timeZone", async () => {
       const res = await getCurrentDatetimeTool.execute({});
       expect(res.iso).toBeDefined();
@@ -21,6 +30,14 @@ describe("Demo Tools", () => {
     it("is marked as write and runs on client", () => {
       expect(renameConversationTool.risk).toBe("write");
       expect(renameConversationTool.runsOn).toBe("client");
+    });
+
+    it("uses a strict-compatible input schema", () => {
+      expect(renameConversationTool.jsonSchema).toMatchObject({
+        type: "object",
+        required: ["title"],
+        additionalProperties: false,
+      });
     });
 
     it("rejects empty title and title over 80 characters", () => {
