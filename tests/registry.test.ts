@@ -28,6 +28,7 @@ describe("ToolRegistry", () => {
         name: "invalid_risk",
         description: "bad",
         parameters: z.object({}),
+        jsonSchema: { type: "object" },
         risk: "invalid" as any,
         runsOn: "client",
         execute: () => null,

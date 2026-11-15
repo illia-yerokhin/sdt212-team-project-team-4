@@ -31,7 +31,7 @@ export function AiViewPanel({ profile }: AiViewPanelProps) {
               </span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Exact text prepared for AI career tools. Sensitive data is replaced by placeholders.
+              Privacy-filtered profile preview. Career skills share professional evidence only; use the chat preview to see their exact inputs.
             </p>
           </div>
         </div>

@@ -17,6 +17,9 @@ import { conversationStorage } from "@/lib/storage";
 import { fetchLinkViaServer } from "@/lib/context/fetchLinkClient";
 import { finalizeProcess, moveTextToProcess } from "@/lib/agentProcess";
 import { ChatScrollContext } from "./chatScroll";
+import { CareerSkillControls } from "./CareerSkillControls";
+import { CareerSelectionSchema, careerMessageContext, sameCareerContext, type CareerSelection, type CareerTask } from "@/lib/skills/context";
+import { prepareCareerTask } from "@/lib/skills/clientContext";
 
 interface ChatWindowProps {
   conversation: Conversation | null;
@@ -42,6 +45,12 @@ export function ChatWindow({
   const pendingApprovalResolvers = useRef<Map<string, (approved: boolean) => void>>(new Map());
   const [isContextOpen, setIsContextOpen] = useState(false);
   const library = useContextLibrary(conversation?.id ?? null);
+  const savedSelection = CareerSelectionSchema.safeParse(conversation?.careerSelection);
+  const selection = savedSelection.success ? savedSelection.data : null;
+  const changeSelection = (next: CareerSelection | null) => {
+    if (!conversation || isStreaming) return;
+    onSaveConversation({ ...conversation, careerSelection: next ?? undefined, updatedAt: Date.now() });
+  };
 
   // Follow new content only while the user is at the bottom. Only the message list is
   // scrolled: scrollIntoView would also scroll the page's overflow-hidden ancestors and
@@ -74,6 +83,8 @@ export function ChatWindow({
       abortControllerRef.current = null;
       setIsStreaming(false);
     }
+    for (const resolve of pendingApprovalResolvers.current.values()) resolve(false);
+    pendingApprovalResolvers.current.clear();
   };
 
   const handleApproveTool = (toolCallId: string) => {
@@ -96,6 +107,13 @@ export function ChatWindow({
     if (!conversation) return;
     setCurrentError(null);
     setLastUserText(text);
+    let careerTask: CareerTask | undefined;
+    try { careerTask = selection ? prepareCareerTask(selection) : undefined; }
+    catch (failure) {
+      setCurrentError({ kind: "validation_error", message: failure instanceof Error ? failure.message : "The career skill inputs are incomplete." });
+      return;
+    }
+    const career = careerTask ? careerMessageContext(careerTask) : undefined;
 
     // 1. Create user message
     const userMessage: Message = {
@@ -103,6 +121,7 @@ export function ChatWindow({
       role: "user",
       content: text,
       createdAt: Date.now(),
+      career,
     };
 
     const isFirstUserMessage = conversation.messages.length === 0;
@@ -129,6 +148,7 @@ export function ChatWindow({
       content: "",
       createdAt: Date.now(),
       toolCalls: [],
+      career,
     };
 
     let activeMessages = [...messagesWithUser, assistantMessage];
@@ -144,8 +164,10 @@ export function ChatWindow({
     abortControllerRef.current = controller;
 
     try {
-      const historyToPass = trimHistory(messagesWithUser);
+      const historyToPass = trimHistory(messagesWithUser.filter((message) => sameCareerContext(message.career, career)));
       const executionContext = {
+        careerTask,
+        signal: controller.signal,
         conversationId: conversation.id,
         lastUserText: text,
         onRenameConversation: (newTitle: string) => {
@@ -160,7 +182,13 @@ export function ChatWindow({
       })) {
         if (controller.signal.aborted) break;
 
-        if (event.type === "text") {
+        if (event.type === "sources") {
+          const sources = new Map((assistantMessage.sources ?? []).map((source) => [source.sourceId, source]));
+          event.sources.forEach((source) => sources.set(source.sourceId, source));
+          assistantMessage = { ...assistantMessage, sources: [...sources.values()] };
+          activeMessages = [...messagesWithUser, assistantMessage];
+          onSaveConversation({ ...updatedConv, updatedAt: Date.now(), messages: activeMessages });
+        } else if (event.type === "text") {
           assistantMessage = {
             ...assistantMessage,
             content: assistantMessage.content + event.text,
@@ -230,6 +258,8 @@ export function ChatWindow({
         activeMessages = [...messagesWithUser, assistantMessage];
         onSaveConversation({ ...updatedConv, updatedAt: Date.now(), messages: activeMessages });
       }
+      for (const resolve of pendingApprovalResolvers.current.values()) resolve(false);
+      pendingApprovalResolvers.current.clear();
       setIsStreaming(false);
       abortControllerRef.current = null;
     }
@@ -267,6 +297,9 @@ export function ChatWindow({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-slate-50 dark:bg-slate-950 overflow-clip transition-colors duration-150">
+      <div className="flex-shrink-0 max-h-[45vh] overflow-y-auto border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+        <CareerSkillControls selection={selection} onChange={changeSelection} onStart={() => { void sendMessage(selection?.skillName === "cv-vacancy-match" ? "Compare my saved CV with the selected vacancy. Show evidence for each requirement and practical next steps." : "Start a mock interview for the selected vacancy. Give a short practice plan, then ask me one question and wait for my answer."); }} isStreaming={isStreaming} canStart={!disabled} />
+      </div>
       {/* Messages Scroll Area */}
       <div ref={scrollAreaRef} onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 md:px-8 py-4">
         <div className="max-w-4xl 2xl:max-w-5xl mx-auto">
@@ -309,7 +342,7 @@ export function ChatWindow({
           onOpenSettings={onOpenSettings}
         />
 
-        {conversation && (
+        {conversation && !selection && (
           <AttachedChips
             items={library.attachedSources.map((s) => ({ id: s.id, title: s.title, kind: s.kind, chars: s.text.length }))}
             libraryCount={library.sources.filter((s) => s.id !== PROFILE_SOURCE_ID).length}

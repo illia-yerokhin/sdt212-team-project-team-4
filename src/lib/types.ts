@@ -1,7 +1,17 @@
+import type { CareerSelection, CareerMessageContext } from "./skills/context";
+
 export type Role = "user" | "assistant" | "system";
 
 export type ToolRisk = "read" | "write";
 export type ToolRunsOn = "client" | "server";
+
+export interface CitationSource {
+  sourceId: string;
+  title: string;
+  url: string;
+  fetchedAt: number;
+  importedManually: boolean;
+}
 
 export interface ToolCallRecord {
   toolCallId: string;
@@ -26,6 +36,8 @@ export interface Message {
    * not as the answer. `beforeTool` is the index of the tool call that followed it.
    */
   processNotes?: ProcessNote[];
+  sources?: CitationSource[];
+  career?: CareerMessageContext;
 }
 
 export interface ProcessNote {
@@ -39,6 +51,7 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   messages: Message[];
+  careerSelection?: CareerSelection;
 }
 
 export type ErrorKind =

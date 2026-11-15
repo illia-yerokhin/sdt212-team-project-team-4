@@ -6,6 +6,9 @@ import { MAX_BODY_BYTES } from "@/lib/agentLimits";
 import { ChatRequestSchema, lastUserMessageError, MAX_REQUEST_MESSAGES } from "@/lib/chatRequest";
 import { renderContextBlock } from "@/lib/context/untrusted";
 import { MAX_CONTEXT_CHARS } from "@/lib/context/schema";
+import { careerReferenceMessage } from "@/lib/skills/context";
+import { loadSkillTool } from "@/lib/skills/loadSkill";
+import { retrievalMessage } from "@/lib/rag/context";
 import { getProviderErrorDiagnostics, mapProviderError } from "@/lib/errors";
 import { isModelToolCapable } from "@/lib/settings";
 import { discoverMcpTools } from "@/lib/mcp/client";
@@ -39,7 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     const rawBody = await req.text();
-    if (rawBody.length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) {
       return NextResponse.json(
         { ok: false, error: `Request body exceeds maximum allowed size of ${MAX_BODY_BYTES} bytes.` },
         { status: 413 }
@@ -67,11 +70,15 @@ export async function POST(req: NextRequest) {
         error = "Messages array cannot be empty.";
       } else if (where.startsWith("contextSources")) {
         error = `Attached materials are invalid or exceed ${MAX_CONTEXT_CHARS} characters. Detach a source and try again.`;
+      } else if (where.startsWith("careerTask")) {
+        error = "Invalid career skill context. Select a bundled skill, a saved vacancy, and the required CV evidence.";
+      } else if (where.startsWith("retrieval")) {
+        error = "Invalid vacancy reference data.";
       }
       return NextResponse.json({ ok: false, error }, { status: 400 });
     }
 
-    const { messages, model = "google/gemma-4-31b-it:free", tools: rawTools, contextSources } = parsedBody.data;
+    const { messages, model = "google/gemma-4-31b-it:free", tools: rawTools, contextSources, careerTask, retrieval } = parsedBody.data;
 
     // Validate the newest user-typed message against the composer limit
     const lastUserError = lastUserMessageError(messages);
@@ -82,7 +89,7 @@ export async function POST(req: NextRequest) {
     // Attached materials (job-context): one delimited, untrusted data message placed
     // before the history. Never part of the system prompt.
     const contextPrefix: CoreMessage[] =
-      contextSources && contextSources.length > 0
+      !careerTask && contextSources && contextSources.length > 0
         ? [
             { role: "user", content: renderContextBlock(contextSources) },
             {
@@ -91,7 +98,10 @@ export async function POST(req: NextRequest) {
             },
           ]
         : [];
-    const modelMessages = [...contextPrefix, ...(messages as CoreMessage[])];
+    const referencePrefix: CoreMessage[] = careerTask
+      ? [{ role: "user", content: careerReferenceMessage(careerTask) }]
+      : retrieval ? [{ role: "user", content: retrievalMessage(retrieval) }] : [];
+    const modelMessages = [...referencePrefix, ...contextPrefix, ...(messages as CoreMessage[])];
 
     // 3. Prepare provider
     const provider = getOpenRouterProvider(userKey);
@@ -103,14 +113,10 @@ export async function POST(req: NextRequest) {
 
     if (toolCapable) {
       const mcpServerUrl = process.env.MCP_SERVER_URL?.trim();
-      if (!mcpServerUrl) {
-        throw new Error("MCP_SERVER_URL is required to connect to the allowlisted MCP server.");
-      }
-
-      const mcpTools = await discoverMcpTools(
+      const mcpTools = mcpServerUrl && !careerTask ? await discoverMcpTools(
         "job-search-assistant",
         mcpServerUrl,
-      );
+      ) : [];
 
       for (const mcpTool of mcpTools) {
         if (mcpTool.risk !== "read") {
@@ -120,18 +126,24 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const mcpToolNames = new Set(mcpTools.map((mcpTool) => mcpTool.name));
+      const mcpToolNames = new Set([loadSkillTool.name, ...mcpTools.map((mcpTool) => mcpTool.name)]);
       if (
         Array.isArray(rawTools) &&
         rawTools.some((browserTool) => mcpToolNames.has(browserTool.name))
       ) {
-        throw new Error("Browser tool definitions cannot shadow allowlisted MCP tools.");
+        throw new Error("Browser tool definitions cannot shadow server-owned tools.");
       }
 
       const toolDefinitions: Record<string, any> = {};
+      toolDefinitions[loadSkillTool.name] = tool({
+        description: loadSkillTool.description,
+        parameters: loadSkillTool.parameters,
+        execute: async (args) => loadSkillTool.execute(args),
+      });
 
       if (Array.isArray(rawTools)) {
         for (const t of rawTools) {
+          if (careerTask && t.name !== "search_vacancy_materials") continue;
           toolDefinitions[t.name] = tool({
             description: t.description || "",
             parameters: jsonSchema(t.parameters as any),
@@ -157,14 +169,15 @@ export async function POST(req: NextRequest) {
     // 5. Call LLM with streaming
     const result = streamText({
       model: modelInstance,
-      system: buildSystemPrompt(Object.keys(configuredTools ?? {})),
+      system: buildSystemPrompt(Object.keys(configuredTools ?? {}), careerTask?.skillName),
       messages: modelMessages,
       tools: configuredTools,
       maxSteps: 1,
+      abortSignal: req.signal,
       onError: ({ error }) => {
         const diagnostics = getProviderErrorDiagnostics(error, userKey);
         if (diagnostics) {
-          console.error("OpenRouter stream error:", diagnostics);
+          console.error("OpenRouter stream error:", careerTask ? { errorClass: diagnostics.errorClass, statusCode: diagnostics.statusCode, requestId: diagnostics.requestId } : diagnostics);
         }
       },
     });

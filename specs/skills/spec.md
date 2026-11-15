@@ -1,41 +1,29 @@
-# skills: specification
+# Career skills: specification
 
-> Status: placeholder. This holds only the smallest slice that later Agent Skills work builds on. The owner refines it before work starts. Proposed owner: MCP module (to be confirmed).
+Status: implemented. This supersedes the earlier one-example-skill placeholder.
 
-## User goal
+## User goals
 
-The agent can load a skill: a written set of instructions for one kind of task, kept as a `SKILL.md` file. In this slice there is one example skill, and the agent loads it when the user's request matches it. This proves the mechanism, so job-search skills (CV review, interview coaching) can be added later as files.
-
-Prerequisite: `agent` is merged (tool registry).
-
-## Scenarios
-
-- Load. The user asks "Help me structure an answer to 'tell me about a time you failed'". The agent sees the skill's name and description, calls `load_skill`, reads the instructions and answers following them.
-- Unknown. The model asks for a skill name that does not exist. The tool returns an error result and the agent continues without it.
+- Compare a saved CV with one selected saved vacancy using requirement-by-requirement evidence.
+- Prepare for that vacancy through a focused practice plan and an interactive mock interview.
 
 ## Acceptance criteria
 
-- AC-1: Skills are folders `skills/<name>/SKILL.md` with a front matter (`name`, `description`) and a body of instructions. One example skill, `interview-answer-structure`, is included.
-- AC-2: The system prompt lists only the names and descriptions of available skills, not their bodies.
-- AC-3: `load_skill(name)` is a `read` tool. It returns the body of a skill from the bundled list, or an error result for an unknown name.
-- AC-4: For a matching request the agent calls `load_skill` and its answer follows the loaded instructions. The call is visible in the chat.
-- AC-5: Only skills bundled with the app can be loaded. A skill body is treated as instructions from the app's authors; user text and tool results are still treated as data.
+1. Two bundled folders contain SKILL.md with name, description and English instructions: cv-vacancy-match and interview-preparation.
+2. General system prompts list only metadata. Selecting a skill loads its canonical instruction body on the server for all supported chat models, including those without tool calling.
+3. load_skill is a read-only server-owned tool over the bundled catalog. Unknown names and browser shadowing cannot load arbitrary files or instructions. No skill scripts or remote skills execute.
+4. Chat exposes an explicit skill selector, vacancy selector, readiness feedback, input preview, and start/restart controls. Choices persist per conversation. Active answers carry a skill label and vacancy source cards.
+5. Comparison receives the complete selected saved description and validated professional CV evidence with reference IDs. Empty or private-only CVs are not treated as negative matches. Match percentages, invented experience and guaranteed outcomes are prohibited by the skill.
+6. Interview preparation can run without a CV. CV inclusion is opt-in for interview mode. The instructions require one question at a time, answer feedback, STAR coaching, and a finish-summary behavior.
+7. Contact fields, private fields and private sections are omitted before the request. Known repeated private values are masked in visible evidence. The raw profile and redaction mapping are never included in the skill payload. A preview shows the evidence the user is about to share.
+8. Only app-bundled instructions become system instructions. Vacancy and CV text remain untrusted user-reference data. Active tasks do not expose unrelated MCP/write tools; material search stays on the selected vacancy.
+9. History is isolated by skill, vacancy, session and shared-input revisions. A changed or restarted context does not resend older skill messages. Normal chat and skill sessions do not automatically inherit each other's messages.
+10. Limits remain explicit: full saved vacancy up to 12,000 characters; professional CV context up to 150 fields / 10,000 serialized characters; existing request/history limits still apply. No silent CV truncation.
 
 ## Non-goals
 
-- Running scripts or code that belong to a skill.
-- User-uploaded or downloaded skills, a skill marketplace.
-- Skills that call MCP tools or other skills.
-- The job-search skills themselves (added later as files).
+User-uploaded/remote skills, executing scripts from skills, CV editing tools, paid APIs beyond the user's existing model, guarantees of LLM compliance, arbitrary web research during the skill, automatic suitability scoring, or server-side CV persistence.
 
-## Action boundaries
+## Verification
 
-- Always: load only skills from the bundled `skills/` folder.
-- Ask first: nothing in this slice. Loading a skill reads bundled text and changes nothing.
-- Never: load a skill from user input, a URL or a vacancy text.
-- Never: execute code from a skill.
-
-## Open questions
-
-- Read the files at build time (import) or at run time? On Vercel serverless, build-time bundling is safer. Check at the start. Open.
-- Does the skill list grow the system prompt too much once there are many skills? Fine for a handful. Open.
+Automated tests cover build-time parsing, bundle integrity, privacy cases, malformed and oversized inputs, canonical server instructions, shadowing, models without tools, selected source use, history isolation, continuity, and comparison-table rendering. Browser checks cover selection, readiness, CV preview, optional CV sharing, and persistence without sending paid model requests. Live model output quality requires a user-provided OpenRouter key.

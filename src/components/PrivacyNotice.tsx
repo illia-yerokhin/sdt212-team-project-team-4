@@ -40,6 +40,12 @@ export function PrivacyNotice() {
         {isExpanded && (
           <div className="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div>
+              • <strong>DOU vacancies:</strong> Search terms go to DOU through our server. Saved descriptions stay in this browser; relevant passages and their URLs are sent to your chosen AI provider when you chat. Remove them on the DOU vacancies page.
+            </div>
+            <div>
+              • <strong>Career skills:</strong> Starting a skill sends its selected vacancy snapshot and, when enabled, visible professional CV evidence to your AI provider. Contact fields and private CV fields/sections are omitted. Preview the inputs in the skill controls before sending.
+            </div>
+            <div>
               • <strong>Stateless proxy:</strong> Message text and your OpenRouter API key pass in memory to OpenRouter for single requests and are never written to any database or log files.
             </div>
             <div>

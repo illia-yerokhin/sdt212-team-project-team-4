@@ -58,4 +58,6 @@ export const UNTRUSTED_RESULT_TOOLS = new Set([
   "fetch_job_posting",
   "request_cv_access",
   "request_source_access",
+  "search_dou_vacancies",
+  "search_vacancy_materials",
 ]);

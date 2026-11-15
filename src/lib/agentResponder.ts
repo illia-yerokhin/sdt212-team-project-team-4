@@ -11,6 +11,10 @@ import { UNTRUSTED_NOTICE } from "./context/untrusted";
 import type { ChatMessage } from "./chatRequest";
 import { redactFreeText, restoreFreeText, inspectAndFrameInput, scrubSensitiveOutput } from "./guardrails";
 import { profileStore } from "./cv/profileStore";
+import { vacancyStore } from "./jobs/store";
+import { searchVacancies } from "./rag/search";
+import { citationSources, RetrievalSchema } from "./rag/context";
+import { CareerTaskSchema, careerMessageContext, sameCareerContext } from "./skills/context";
 
 interface StreamToolCall {
   toolCallId: string;
@@ -27,6 +31,7 @@ interface PendingToolCall {
   serverResult?: unknown;
   approvalPromise?: Promise<boolean>;
   resolveApproval?: (approved: boolean) => void;
+  blocked?: boolean;
 }
 
 type DataStreamChunk =
@@ -122,10 +127,12 @@ export const agentResponder: Responder = async function* ({
 
   const settings = getSettings();
   const model = settings.selectedModel;
+  const careerTask = context?.careerTask ? CareerTaskSchema.parse(context.careerTask) : undefined;
+  const careerStamp = careerTask ? careerMessageContext(careerTask) : undefined;
 
   // Attached materials (job-context): sent as a separate, server-validated data block.
   const conversationId: string | undefined = context?.conversationId;
-  const attached = conversationId
+  const attached = conversationId && !careerTask
     ? buildAttachedBlock(conversationId)
     : { items: [], totalChars: 0, overBudget: false };
   if (attached.overBudget) {
@@ -134,9 +141,9 @@ export const agentResponder: Responder = async function* ({
     );
   }
   // Untrusted content is in this reply's context from the start if anything is attached.
-  let tainted = attached.items.length > 0;
+  let tainted = attached.items.length > 0 || Boolean(careerTask);
 
-  const clientTools = defaultToolRegistry.list().map((t) => ({
+  const clientTools = defaultToolRegistry.list().filter((t) => !careerTask || t.name === "search_vacancy_materials").map((t) => ({
     name: t.name,
     description: t.description,
     parameters: t.jsonSchema,
@@ -147,7 +154,9 @@ export const agentResponder: Responder = async function* ({
 
   // Only user/assistant text goes back; the system prompt is server-owned.
   // User messages go through the guardrails exactly as integrated on master.
+  const lastUserIndex = history.findLastIndex((message) => message.role === "user");
   let currentMessages: ChatMessage[] = history
+    .filter((message, index) => sameCareerContext(message.career, careerStamp) || Boolean(careerTask && index === lastUserIndex))
     .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim())
     .map((m) => {
       if (m.role === "user") {
@@ -156,8 +165,17 @@ export const agentResponder: Responder = async function* ({
         const { sanitizedText } = inspectAndFrameInput(redactedText);
         return { role: "user" as const, content: sanitizedText };
       }
-      return { role: "assistant" as const, content: m.content };
+      return { role: "assistant" as const, content: m.sources?.length
+        ? `${m.content}\nPreviously retrieved source IDs (reference metadata): ${JSON.stringify(m.sources.map((source) => ({ sourceId: source.sourceId, title: source.title, url: source.url })))}`
+        : m.content };
     });
+
+  const question = [...history].reverse().find((message) => message.role === "user")?.content ?? "";
+  const retrieval = careerTask ? undefined : searchVacancies(vacancyStore.list(), question);
+  if (careerTask) yield { type: "sources", sources: [{ sourceId: careerTask.vacancy.id, title: careerTask.vacancy.title, url: careerTask.vacancy.sourceUrl, fetchedAt: careerTask.vacancy.fetchedAt, importedManually: careerTask.vacancy.importedManually }] };
+  else if (retrieval?.fragments.length) yield { type: "sources", sources: citationSources(retrieval.fragments) };
+
+  if (retrieval?.fragments.length) tainted = true;
 
   let stepCount = 0;
 
@@ -176,6 +194,8 @@ export const agentResponder: Responder = async function* ({
         model,
         tools: clientTools,
         contextSources: attached.items.length > 0 ? attached.items : undefined,
+        retrieval,
+        careerTask,
       }),
       signal,
     });
@@ -222,13 +242,15 @@ export const agentResponder: Responder = async function* ({
           return [];
         }
 
-        const localTool = defaultToolRegistry.get(chunk.call.toolName);
+        const blocked = Boolean(careerTask && !["search_vacancy_materials", "load_skill"].includes(chunk.call.toolName));
+        const localTool = blocked ? undefined : defaultToolRegistry.get(chunk.call.toolName);
         // A write proposed after untrusted content entered this reply (or next to a call
         // that reads untrusted content in the same step) is flagged on its approval card.
         const writeTainted =
           tainted || calls.some(({ call }) => UNTRUSTED_RESULT_TOOLS.has(call.toolName));
         const pending: PendingToolCall = {
           call: chunk.call,
+          blocked,
           localTool,
           serverResultReceived: false,
         };
@@ -359,7 +381,10 @@ export const agentResponder: Responder = async function* ({
       let denied: boolean | undefined;
       const execContext = { ...context, toolCallId: call.toolCallId };
 
-      if (!localTool) {
+      if (pending.blocked) {
+        toolError = `Tool "${call.toolName}" is unavailable in the active career skill.`;
+        toolResult = { error: toolError };
+      } else if (!localTool) {
         if (pending.serverResultReceived) {
           toolResult = pending.serverResult;
           if (UNTRUSTED_RESULT_TOOLS.has(call.toolName)) tainted = true;
@@ -382,7 +407,17 @@ export const agentResponder: Responder = async function* ({
         if (!pending.approvalPromise) {
           throw new Error(`Missing approval state for tool "${localTool.name}".`);
         }
-        const approved = await pending.approvalPromise;
+        const approved = signal ? await new Promise<boolean>((resolve) => {
+          const abort = () => resolve(false);
+          if (signal.aborted) { resolve(false); return; }
+          signal.addEventListener("abort", abort, { once: true });
+          pending.approvalPromise!.then((value) => {
+            signal.removeEventListener("abort", abort);
+            resolve(value);
+          });
+        }) : await pending.approvalPromise;
+
+        if (signal?.aborted) return;
 
         if (approved) {
           const execution = await defaultToolRegistry.execute(
@@ -410,6 +445,13 @@ export const agentResponder: Responder = async function* ({
         ...(denied !== undefined ? { denied } : {}),
       };
 
+      if (["search_dou_vacancies", "search_vacancy_materials"].includes(call.toolName)) {
+        const material = RetrievalSchema.safeParse(toolResult);
+        if (material.success && material.data.fragments.length) {
+          tainted = true;
+          yield { type: "sources", sources: citationSources(material.data.fragments) };
+        }
+      }
       results.push({ call, result: toolResult });
     }
 
