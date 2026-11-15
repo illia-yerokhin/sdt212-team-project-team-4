@@ -15,6 +15,7 @@ export const getCurrentDatetimeTool: ToolDefinition<Record<string, never>, DateT
     type: "object",
     properties: {},
     required: [],
+    additionalProperties: false,
   },
   risk: "read",
   runsOn: "client",

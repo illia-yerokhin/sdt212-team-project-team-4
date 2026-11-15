@@ -5,6 +5,97 @@ import { defaultToolRegistry } from "./tools";
 import { mapProviderError } from "./errors";
 import { MAX_TOOL_STEPS } from "./agentLimits";
 
+interface StreamToolCall {
+  toolCallId: string;
+  toolName: string;
+  args: Record<string, unknown>;
+}
+
+type LocalTool = NonNullable<ReturnType<typeof defaultToolRegistry.get>>;
+
+interface PendingToolCall {
+  call: StreamToolCall;
+  localTool?: LocalTool;
+  serverResultReceived: boolean;
+  serverResult?: unknown;
+  approvalPromise?: Promise<boolean>;
+  resolveApproval?: (approved: boolean) => void;
+}
+
+type DataStreamChunk =
+  | { type: "text"; text: string }
+  | { type: "tool_call"; call: StreamToolCall }
+  | { type: "tool_result"; toolCallId: string; result: unknown }
+  | { type: "error"; message: string };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function parseDataStreamChunk(line: string): DataStreamChunk | undefined {
+  const trimmed = line.trim();
+  if (!trimmed) return undefined;
+
+  const colonIndex = trimmed.indexOf(":");
+  if (colonIndex === -1) return undefined;
+
+  const prefix = trimmed.slice(0, colonIndex);
+  const payload = trimmed.slice(colonIndex + 1);
+  let value: unknown;
+
+  try {
+    value = JSON.parse(payload);
+  } catch {
+    if (prefix === "3") {
+      return { type: "error", message: payload };
+    }
+    return undefined;
+  }
+
+  if (prefix === "0" && typeof value === "string") {
+    return { type: "text", text: value };
+  }
+
+  if (
+    prefix === "9" &&
+    isRecord(value) &&
+    typeof value.toolCallId === "string" &&
+    typeof value.toolName === "string" &&
+    isRecord(value.args)
+  ) {
+    return {
+      type: "tool_call",
+      call: {
+        toolCallId: value.toolCallId,
+        toolName: value.toolName,
+        args: value.args,
+      },
+    };
+  }
+
+  if (
+    prefix === "a" &&
+    isRecord(value) &&
+    typeof value.toolCallId === "string" &&
+    Object.prototype.hasOwnProperty.call(value, "result")
+  ) {
+    return {
+      type: "tool_result",
+      toolCallId: value.toolCallId,
+      result: value.result,
+    };
+  }
+
+  if (prefix === "3") {
+    return {
+      type: "error",
+      message: typeof value === "string" ? value : JSON.stringify(value),
+    };
+  }
+
+  return undefined;
+}
+
 export const agentResponder: Responder = async function* ({
   history,
   signal,
@@ -19,14 +110,12 @@ export const agentResponder: Responder = async function* ({
   const settings = getSettings();
   const model = settings.selectedModel;
 
-  // Tool definitions for server
   const clientTools = defaultToolRegistry.list().map((t) => ({
     name: t.name,
     description: t.description,
     parameters: t.jsonSchema,
   }));
 
-  // Build message list formatted for the API
   let currentMessages = history.map((m) => ({
     role: m.role,
     content: m.content,
@@ -72,11 +161,90 @@ export const agentResponder: Responder = async function* ({
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
-    let stepToolCall: { toolCallId: string; toolName: string; args: any } | null = null;
     let accumulatedText = "";
+    let streamError: Error | undefined;
+    const calls: PendingToolCall[] = [];
+    const callsById = new Map<string, PendingToolCall>();
+
+    const acceptLine = (line: string): ResponderEvent[] => {
+      if (streamError) return [];
+
+      const chunk = parseDataStreamChunk(line);
+      if (!chunk) return [];
+
+      if (chunk.type === "text") {
+        accumulatedText += chunk.text;
+        return [{ type: "text", text: chunk.text }];
+      }
+
+      if (chunk.type === "tool_call") {
+        if (callsById.has(chunk.call.toolCallId)) {
+          return [];
+        }
+
+        const localTool = defaultToolRegistry.get(chunk.call.toolName);
+        const pending: PendingToolCall = {
+          call: chunk.call,
+          localTool,
+          serverResultReceived: false,
+        };
+
+        if (localTool?.risk === "write") {
+          pending.approvalPromise = new Promise<boolean>((resolve) => {
+            pending.resolveApproval = resolve;
+          });
+        }
+
+        calls.push(pending);
+        callsById.set(chunk.call.toolCallId, pending);
+
+        const events: ResponderEvent[] = [
+          {
+            type: "tool_call",
+            toolCallId: chunk.call.toolCallId,
+            toolName: chunk.call.toolName,
+            args: chunk.call.args,
+            risk: localTool ? localTool.risk : "read",
+          },
+        ];
+
+        if (localTool?.risk === "write" && pending.resolveApproval) {
+          events.push({
+            type: "tool_approval",
+            toolCallId: chunk.call.toolCallId,
+            toolName: localTool.name,
+            args: chunk.call.args,
+            resolve: pending.resolveApproval,
+          });
+        }
+
+        return events;
+      }
+
+      if (chunk.type === "tool_result") {
+        const pending = callsById.get(chunk.toolCallId);
+        if (
+          !pending ||
+          pending.localTool ||
+          pending.serverResultReceived
+        ) {
+          return [];
+        }
+
+        pending.serverResult = chunk.result;
+        pending.serverResultReceived = true;
+      }
+
+      if (chunk.type === "error") {
+        const mapped = mapProviderError(new Error(chunk.message), key);
+        streamError = new Error(mapped.message);
+      }
+
+      return [];
+    };
 
     try {
-      while (true) {
+      streamRead: while (true) {
         if (signal?.aborted) break;
         const { done, value } = await reader.read();
         if (done) break;
@@ -86,43 +254,18 @@ export const agentResponder: Responder = async function* ({
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
+          for (const event of acceptLine(line)) {
+            yield event;
+          }
+          if (streamError) break streamRead;
+        }
+      }
 
-          // AI SDK Data Stream protocol:
-          // 0:"text"
-          // 9:{"toolCallId":"...","toolName":"...","args":{...}}
-          // 3:"error"
-          const colonIdx = trimmed.indexOf(":");
-          if (colonIdx === -1) continue;
-
-          const prefix = trimmed.slice(0, colonIdx);
-          const payload = trimmed.slice(colonIdx + 1);
-
-          if (prefix === "0") {
-            try {
-              const textChunk = JSON.parse(payload);
-              accumulatedText += textChunk;
-              yield { type: "text", text: textChunk };
-            } catch {
-              // ignore parse errors
-            }
-          } else if (prefix === "9") {
-            try {
-              const tc = JSON.parse(payload);
-              stepToolCall = tc;
-            } catch {
-              // ignore parse errors
-            }
-          } else if (prefix === "3") {
-            try {
-              const rawErr = JSON.parse(payload);
-              const mapped = mapProviderError(new Error(rawErr), key);
-              throw new Error(mapped.message);
-            } catch (e: any) {
-              const mapped = mapProviderError(e, key);
-              throw new Error(mapped.message);
-            }
+      if (!signal?.aborted && !streamError) {
+        buffer += decoder.decode();
+        if (buffer) {
+          for (const event of acceptLine(buffer)) {
+            yield event;
           }
         }
       }
@@ -132,88 +275,103 @@ export const agentResponder: Responder = async function* ({
 
     if (signal?.aborted) break;
 
-    // If no tool call was made, the agent finished its response
-    if (!stepToolCall) {
+    if (streamError) {
+      for (const pending of calls) {
+        if (pending.localTool?.risk === "write") {
+          pending.resolveApproval?.(false);
+        }
+
+        const serverResultAvailable =
+          !pending.localTool && pending.serverResultReceived;
+        const toolError = serverResultAvailable
+          ? undefined
+          : streamError.message;
+        yield {
+          type: "tool_result",
+          toolCallId: pending.call.toolCallId,
+          toolName: pending.call.toolName,
+          result: serverResultAvailable
+            ? pending.serverResult
+            : { error: toolError },
+          error: toolError,
+        };
+      }
+
+      throw streamError;
+    }
+
+    if (calls.length === 0) {
       break;
     }
 
-    // A tool was called! Handle execution and approval
-    const tool = defaultToolRegistry.get(stepToolCall.toolName);
-    const risk = tool ? tool.risk : "read";
+    const resultMessages: Array<{ role: "system"; content: string }> = [];
+    const assistantContent =
+      accumulatedText ||
+      (calls.length === 1
+        ? `[Tool Call: ${calls[0].call.toolName}]`
+        : calls.map(({ call }) => `[Tool Call: ${call.toolName}]`).join("\n"));
 
-    yield {
-      type: "tool_call",
-      toolCallId: stepToolCall.toolCallId,
-      toolName: stepToolCall.toolName,
-      args: stepToolCall.args,
-      risk,
-    };
+    for (const pending of calls) {
+      const { call, localTool } = pending;
 
-    let toolResult: any;
+      let toolResult: unknown;
+      let toolError: string | undefined;
 
-    if (!tool) {
-      toolResult = { error: `Tool "${stepToolCall.toolName}" is not registered.` };
-      yield {
-        type: "tool_result",
-        toolCallId: stepToolCall.toolCallId,
-        toolName: stepToolCall.toolName,
-        result: toolResult,
-        error: toolResult.error,
-      };
-    } else if (tool.risk === "read") {
-      // Execute read tool immediately
-      const exec = await defaultToolRegistry.execute(tool.name, stepToolCall.args, context);
-      toolResult = exec.success ? exec.result : { error: exec.error };
-      yield {
-        type: "tool_result",
-        toolCallId: stepToolCall.toolCallId,
-        toolName: tool.name,
-        result: toolResult,
-        error: exec.error,
-      };
-    } else {
-      // Write tool: requires user approval
-      let resolveApproval!: (approved: boolean) => void;
-      const approvalPromise = new Promise<boolean>((resolve) => {
-        resolveApproval = resolve;
-      });
-
-      yield {
-        type: "tool_approval",
-        toolCallId: stepToolCall.toolCallId,
-        toolName: tool.name,
-        args: stepToolCall.args,
-        resolve: resolveApproval,
-      };
-
-      const approved = await approvalPromise;
-
-      if (approved) {
-        const exec = await defaultToolRegistry.execute(tool.name, stepToolCall.args, context);
-        toolResult = exec.success ? exec.result : { error: exec.error };
+      if (!localTool) {
+        if (pending.serverResultReceived) {
+          toolResult = pending.serverResult;
+        } else {
+          toolError = `No server-side result was received for tool "${call.toolName}".`;
+          toolResult = { error: toolError };
+        }
+      } else if (localTool.risk === "read") {
+        const execution = await defaultToolRegistry.execute(
+          localTool.name,
+          call.args,
+          context,
+        );
+        toolResult = execution.success
+          ? execution.result
+          : { error: execution.error };
+        toolError = execution.error;
       } else {
-        toolResult = { error: "Action denied by the user." };
+        if (!pending.approvalPromise) {
+          throw new Error(`Missing approval state for tool "${localTool.name}".`);
+        }
+        const approved = await pending.approvalPromise;
+
+        if (approved) {
+          const execution = await defaultToolRegistry.execute(
+            localTool.name,
+            call.args,
+            context,
+          );
+          toolResult = execution.success
+            ? execution.result
+            : { error: execution.error };
+        } else {
+          toolResult = { error: "Action denied by the user." };
+        }
       }
 
       yield {
         type: "tool_result",
-        toolCallId: stepToolCall.toolCallId,
-        toolName: tool.name,
+        toolCallId: call.toolCallId,
+        toolName: call.toolName,
         result: toolResult,
+        error: toolError,
       };
+
+      resultMessages.push({
+        role: "system",
+        content: `Tool Result for ${call.toolName}: ${JSON.stringify(toolResult)}`,
+      });
     }
 
-    // Add tool call and tool result to currentMessages to allow the model to continue
     currentMessages = [
       ...currentMessages,
-      {
-        role: "assistant",
-        content: accumulatedText || `[Tool Call: ${stepToolCall.toolName}]`,
-      },
-      {
-        role: "system",
-        content: `Tool Result for ${stepToolCall.toolName}: ${JSON.stringify(toolResult)}`,
-      },
+      { role: "assistant", content: assistantContent },
+      ...resultMessages,
     ];
   }
 };

@@ -94,28 +94,33 @@ export async function discoverMcpTools(
       }
     }
 
-    return allowedTools.map((tool): McpToolDefinition => ({
-      name: tool.name,
-      description: tool.description ?? "",
-      // The server validates its full advertised schema; this only checks that arguments are an object.
-      parameters: z.record(z.string(), z.unknown()),
-      jsonSchema: tool.inputSchema,
-      risk: getMcpToolRisk(serverId, tool.name),
-      runsOn: "server",
-      source: "mcp",
-      execute: async (args) =>
-        withMcpClient(url, "tool execution", async (executionClient) => {
-          const result = await executionClient.callTool({
-            name: tool.name,
-            arguments: args,
-          });
+    return allowedTools.map((tool): McpToolDefinition => {
+      const jsonSchema = { ...tool.inputSchema };
+      delete jsonSchema.$schema;
 
-          if ("isError" in result && result.isError) {
-            throw new Error(`MCP tool "${tool.name}" reported an error.`);
-          }
+      return {
+        name: tool.name,
+        description: tool.description ?? "",
+        // The server validates its full advertised schema; this only checks that arguments are an object.
+        parameters: z.record(z.string(), z.unknown()),
+        jsonSchema,
+        risk: getMcpToolRisk(serverId, tool.name),
+        runsOn: "server",
+        source: "mcp",
+        execute: async (args) =>
+          withMcpClient(url, "tool execution", async (executionClient) => {
+            const result = await executionClient.callTool({
+              name: tool.name,
+              arguments: args,
+            });
 
-          return result;
-        }),
-    }));
+            if ("isError" in result && result.isError) {
+              throw new Error(`MCP tool "${tool.name}" reported an error.`);
+            }
+
+            return result;
+          }),
+      };
+    });
   });
 }

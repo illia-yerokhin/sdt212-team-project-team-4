@@ -1,7 +1,200 @@
-import { describe, it, expect } from "vitest";
-import { mapProviderError } from "../src/lib/errors";
+import { APICallError, RetryError } from "ai";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import {
+  getProviderErrorDiagnostics,
+  mapProviderError,
+} from "../src/lib/errors";
+
+function makeRetryError(lastError: Error): RetryError {
+  return new RetryError({
+    message: `Failed after 3 attempts. Last error: ${lastError.message}`,
+    reason: "maxRetriesExceeded",
+    errors: [lastError],
+  });
+}
 
 describe("errors", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("extracts safe diagnostics from a RetryError wrapping an APICallError", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const apiKey = "sk-or-v1-sensitive-test-key";
+    const apiError = new APICallError({
+      message: `Provider unavailable for ${apiKey}; Authorization: Bearer hidden-token`,
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      requestBodyValues: { private: "request body" },
+      statusCode: 503,
+      responseHeaders: { authorization: apiKey },
+      responseBody: "full response body",
+      data: {
+        error: {
+          code: "upstream_error",
+          type: "server_error",
+        },
+      },
+    });
+
+    const diagnostics = getProviderErrorDiagnostics(
+      makeRetryError(apiError),
+      apiKey,
+    );
+
+    expect(diagnostics).toEqual({
+      errorClass: "RetryError",
+      errorName: "AI_RetryError",
+      underlyingErrorClass: "APICallError",
+      underlyingErrorName: "AI_APICallError",
+      statusCode: 503,
+      code: "upstream_error",
+      type: "server_error",
+      message:
+        "Provider unavailable for [REDACTED]; Authorization: [REDACTED]",
+    });
+    expect(JSON.stringify(diagnostics)).not.toContain(apiKey);
+    expect(JSON.stringify(diagnostics)).not.toContain("request body");
+    expect(JSON.stringify(diagnostics)).not.toContain("full response body");
+  });
+
+  it("extracts diagnostics when a non-retryable 400 APICallError is passed directly", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const apiError = new APICallError({
+      message: "Provider returned error",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 400,
+      data: {
+        error: {
+          message: "Provider returned error",
+          code: "invalid_tool_schema",
+          type: "invalid_request_error",
+        },
+      },
+    });
+
+    expect(getProviderErrorDiagnostics(apiError)).toEqual({
+      errorClass: "APICallError",
+      errorName: "AI_APICallError",
+      statusCode: 400,
+      code: "invalid_tool_schema",
+      type: "invalid_request_error",
+      message: "Provider returned error",
+    });
+  });
+
+  it("extracts nested provider details and only the allowlisted request ID header", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const apiError = new APICallError({
+      message: "Provider returned error",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      requestBodyValues: { notLogged: true },
+      statusCode: 400,
+      responseHeaders: {
+        "X-Request-ID": "req-safe-123",
+        authorization: "Bearer do-not-log",
+        "content-type": "application/json",
+      },
+      responseBody: JSON.stringify({
+        error: {
+          message: "Provider returned error",
+          code: 400,
+          metadata: {
+            raw: JSON.stringify({
+              error: {
+                message: "Unsupported schema keyword",
+                code: "invalid_schema",
+                type: "invalid_request_error",
+                param: "tools[0].function.parameters",
+              },
+            }),
+          },
+        },
+      }),
+      data: {
+        error: {
+          message: "Provider returned error",
+          code: 400,
+        },
+      },
+    });
+
+    const diagnostics = getProviderErrorDiagnostics(apiError);
+
+    expect(diagnostics).toEqual({
+      errorClass: "APICallError",
+      errorName: "AI_APICallError",
+      statusCode: 400,
+      code: "invalid_schema",
+      type: "invalid_request_error",
+      param: "tools[0].function.parameters",
+      message: "Unsupported schema keyword",
+      requestId: "req-safe-123",
+    });
+    expect(JSON.stringify(diagnostics)).not.toContain("do-not-log");
+    expect(JSON.stringify(diagnostics)).not.toContain("content-type");
+    expect(JSON.stringify(diagnostics)).not.toContain("notLogged");
+  });
+
+  it("logs only a sanitized, length-limited response body when it has no structured error", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const apiKey = "sk-or-v1-sensitive-test-key";
+    const rawResponseBody = `upstream failure ${apiKey} Authorization: Bearer hidden-token ${"x".repeat(700)}`;
+    const apiError = new APICallError({
+      message: "Provider returned error",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 400,
+      responseBody: rawResponseBody,
+      responseHeaders: { "x-openrouter-request-id": "req-safe-456" },
+    });
+
+    const diagnostics = getProviderErrorDiagnostics(apiError, apiKey);
+
+    expect(diagnostics?.responseBody).toContain("[REDACTED]");
+    expect(diagnostics?.responseBody?.length).toBeLessThanOrEqual(500);
+    expect(diagnostics?.responseBody).not.toContain(apiKey);
+    expect(diagnostics?.responseBody).not.toContain("hidden-token");
+    expect(diagnostics?.requestId).toBe("req-safe-456");
+  });
+
+  it("does not produce provider diagnostics for an ordinary Error", () => {
+    vi.stubEnv("NODE_ENV", "development");
+
+    expect(getProviderErrorDiagnostics(new Error("ordinary failure"))).toBeUndefined();
+  });
+
+  it("omits unavailable optional provider fields", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const apiError = new APICallError({
+      message: "Upstream failure",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      requestBodyValues: {},
+      data: { error: {} },
+    });
+
+    expect(getProviderErrorDiagnostics(makeRetryError(apiError))).toEqual({
+      errorClass: "RetryError",
+      errorName: "AI_RetryError",
+      underlyingErrorClass: "APICallError",
+      underlyingErrorName: "AI_APICallError",
+      message: "Upstream failure",
+    });
+  });
+
+  it("does not expose detailed diagnostics in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const apiError = new APICallError({
+      message: "Provider unavailable",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 503,
+      data: { error: { code: "upstream_error", type: "server_error" } },
+    });
+
+    expect(getProviderErrorDiagnostics(makeRetryError(apiError))).toBeUndefined();
+  });
+
   it("maps 401 and 403 to invalid_key with isKeyError=true", () => {
     const err401 = mapProviderError(401);
     expect(err401.kind).toBe("invalid_key");

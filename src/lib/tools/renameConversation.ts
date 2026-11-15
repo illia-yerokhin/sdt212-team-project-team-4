@@ -29,6 +29,7 @@ export const renameConversationTool: ToolDefinition<RenameArgs, RenameResult> = 
       },
     },
     required: ["title"],
+    additionalProperties: false,
   },
   risk: "write",
   runsOn: "client",
