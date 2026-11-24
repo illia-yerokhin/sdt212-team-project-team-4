@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #fafaf9;
+  --foreground: #1d1b1a;
 }
 
 .dark {
-  --background: #020617;
-  --foreground: #f8fafc;
+  --background: #141312;
+  --foreground: #fafaf9;
 }
 
 body {
@@ -41,12 +41,12 @@ body {
 
 *:hover,
 *:focus-within {
-  scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+  scrollbar-color: rgb(168 162 157 / 0.55) transparent;
 }
 
 .dark *:hover,
 .dark *:focus-within {
-  scrollbar-color: rgb(71 85 105 / 0.8) transparent;
+  scrollbar-color: rgb(87 83 78 / 0.8) transparent;
 }
 
 /* Browsers without scrollbar-color (older Safari) */
@@ -62,7 +62,7 @@ body {
 }
 
 *:hover::-webkit-scrollbar-thumb {
-  background: rgb(148 163 184 / 0.55);
+  background: rgb(168 162 157 / 0.55);
 }
 
 ::-webkit-scrollbar-corner {
