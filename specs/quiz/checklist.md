@@ -1,6 +1,6 @@
 # quiz: verification checklist
 
-Feature owner (author): Illia Yerokhin · Co-authors: none · Reviewed by: Illia Yerokhin (PRs #9 and #11, 2026-11-15)
+Feature owner (author): Illia Yerokhin · Co-authors: none · Reviewed by: Illia Yerokhin, with AI assistance (PRs #9 and #11, 2026-11-15)
 
 | Criterion | Tasks | Status | Evidence |
 | --- | --- | --- | --- |
@@ -23,4 +23,5 @@ Feature owner (author): Illia Yerokhin · Co-authors: none · Reviewed by: Illia
 
 - Feature owner (author): Illia Yerokhin.
 - Co-authors: none.
-- Review: the author reviewed the feature before merging PRs #9 and #11 (2026-11-15).
+- Review: the author reviewed the feature with AI assistance before merging PRs #9 and #11 (2026-11-15).
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

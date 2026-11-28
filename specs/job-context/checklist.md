@@ -1,6 +1,6 @@
 # job-context: verification checklist
 
-Feature owner (author): Illia Yerokhin · Co-authors: none · Reviewed by: Illia Yerokhin (PRs #9 and #11, 2026-11-15)
+Feature owner (author): Illia Yerokhin · Co-authors: none · Reviewed by: Illia Yerokhin, with AI assistance (PRs #9 and #11, 2026-11-15)
 
 Screenshots: `Evidence/evidence1.png` (attached posting, `list_context_sources` card, answer built from the CV and the posting) and `Evidence/evidence2.png` (`request_cv_access` approval card after approval).
 
@@ -26,4 +26,5 @@ Screenshots: `Evidence/evidence1.png` (attached posting, `list_context_sources` 
 
 - Feature owner (author): Illia Yerokhin.
 - Co-authors: none.
-- Review: the author reviewed the feature before merging PRs #9 and #11 (2026-11-15).
+- Review: the author reviewed the feature with AI assistance before merging PRs #9 and #11 (2026-11-15).
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

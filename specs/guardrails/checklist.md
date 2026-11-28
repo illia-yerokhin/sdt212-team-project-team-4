@@ -1,6 +1,6 @@
 # guardrail: verification checklist
 
-Feature owner (author): Artem Ankudinov · Co-authors: none · Reviewed by: Artem Ankudinov (PR #8, 2026-11-15)
+Feature owner (author): Artem Ankudinov · Co-authors: none · Reviewed by: Artem Ankudinov, with AI assistance (PR #8, 2026-11-15)
 
 | Criterion | Tasks | Status | Evidence |
 | --- | --- | --- | --- |
@@ -15,4 +15,5 @@ Feature owner (author): Artem Ankudinov · Co-authors: none · Reviewed by: Arte
 
 - Feature owner (author): Artem Ankudinov.
 - Co-authors: none.
-- Review: the author reviewed the feature before merging PR #8 (2026-11-15).
+- Review: the author reviewed the feature with AI assistance before merging PR #8 (2026-11-15).
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

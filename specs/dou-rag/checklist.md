@@ -1,6 +1,6 @@
 # DOU RAG and career skills: verification checklist
 
-Feature owner (author): Andrii Moroz · Co-authors: none · Reviewed by: Andrii Moroz (PR #12, 2026-11-15)
+Feature owner (author): Andrii Moroz · Co-authors: none · Reviewed by: Andrii Moroz, with AI assistance (PR #12, 2026-11-15)
 
 Integrated against master at `0ee4d21` on 2026-11-15; task IDs and criteria re-checked on `03735b6` (2026-11-28). D-tasks are in [tasks.md](tasks.md), S-tasks in [../skills/tasks.md](../skills/tasks.md). Career-skill criteria have their own table in [../skills/checklist.md](../skills/checklist.md).
 
@@ -35,4 +35,5 @@ Not evaluated yet: live LLM comparison quality, interview feedback quality, and 
 
 - Feature owner (author): Andrii Moroz.
 - Co-authors: none.
-- Review: the author reviewed the feature before merging PR #12 (2026-11-15).
+- Review: the author reviewed the feature with AI assistance before merging PR #12 (2026-11-15).
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

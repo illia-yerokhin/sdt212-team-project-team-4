@@ -1,6 +1,6 @@
 # local-cv-creator: verification checklist
 
-Feature owner (author): Illia Yerokhin · Co-authors: Artem Ankudinov · Reviewed by: Illia Yerokhin (PRs #1 to #3, 2026-11-09)
+Feature owner (author): Illia Yerokhin · Co-authors: Artem Ankudinov · Reviewed by: Illia Yerokhin, with AI assistance; co-author Artem Ankudinov took part (PRs #1 to #3, 2026-11-09)
 
 | Criterion | Tasks | Status | Evidence |
 | --- | --- | --- | --- |
@@ -24,4 +24,5 @@ Feature owner (author): Illia Yerokhin · Co-authors: Artem Ankudinov · Reviewe
 - Feature owner (author): Illia Yerokhin.
 - Co-authors (other members whose code or checks are part of this feature):
   - Artem Ankudinov: verification checklist (`fdb14e8`)
-- Review: the author reviewed the feature before merging PRs #1 to #3 (2026-11-09).
+- Review: the author reviewed the feature with AI assistance before merging PRs #1 to #3 (2026-11-09); the co-author (Artem Ankudinov) took part in the review.
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

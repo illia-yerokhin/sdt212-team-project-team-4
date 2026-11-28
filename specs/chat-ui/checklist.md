@@ -1,6 +1,6 @@
 # chat-ui: verification checklist
 
-Feature owner (author): Illia Yerokhin · Co-authors: Artem Ankudinov, Andrii Moroz · Reviewed by: Illia Yerokhin (PRs #1 to #3, 2026-11-09)
+Feature owner (author): Illia Yerokhin · Co-authors: Artem Ankudinov, Andrii Moroz · Reviewed by: Illia Yerokhin, with AI assistance; co-authors Artem Ankudinov, Andrii Moroz took part (PRs #1 to #3, 2026-11-09)
 
 | Criterion | Tasks | Status | Evidence |
 | --- | --- | --- | --- |
@@ -25,4 +25,5 @@ Feature owner (author): Illia Yerokhin · Co-authors: Artem Ankudinov, Andrii Mo
 - Co-authors (other members whose code or checks are part of this feature):
   - Artem Ankudinov: verification checklist (`fdb14e8`)
   - Andrii Moroz: career-skill controls and labels in `ChatWindow.tsx` and `MessageBubble.tsx` (`1857f5d`)
-- Review: the author reviewed the feature before merging PRs #1 to #3 (2026-11-09).
+- Review: the author reviewed the feature with AI assistance before merging PRs #1 to #3 (2026-11-09); the co-authors (Artem Ankudinov, Andrii Moroz) took part in the review.
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

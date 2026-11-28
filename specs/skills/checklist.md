@@ -1,6 +1,6 @@
 # Career skills: verification checklist
 
-Feature owner (author): Andrii Moroz · Co-authors: none · Reviewed by: Andrii Moroz (PR #12, 2026-11-15)
+Feature owner (author): Andrii Moroz · Co-authors: none · Reviewed by: Andrii Moroz, with AI assistance (PR #12, 2026-11-15)
 
 Checked on `03735b6` (2026-11-28). Task IDs refer to [tasks.md](tasks.md); criteria are numbered as in [spec.md](spec.md).
 
@@ -21,4 +21,5 @@ Checked on `03735b6` (2026-11-28). Task IDs refer to [tasks.md](tasks.md); crite
 
 - Feature owner (author): Andrii Moroz.
 - Co-authors: none.
-- Review: the author reviewed the feature before merging PR #12 (2026-11-15).
+- Review: the author reviewed the feature with AI assistance before merging PR #12 (2026-11-15).
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.

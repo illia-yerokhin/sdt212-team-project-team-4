@@ -1,6 +1,6 @@
 # mcp: verification checklist
 
-Feature owner (author): Kyrylo Kolomiiets · Co-authors: Illia Yerokhin · Reviewed by: Kyrylo Kolomiiets (PRs #4 to #7, 2026-11-15)
+Feature owner (author): Kyrylo Kolomiiets · Co-authors: Illia Yerokhin · Reviewed by: Kyrylo Kolomiiets, with AI assistance; co-author Illia Yerokhin took part (PRs #4 to #7, 2026-11-15)
 
 Checked on `03735b6` (2026-11-28).
 
@@ -17,4 +17,5 @@ Checked on `03735b6` (2026-11-28).
 - Feature owner (author): Kyrylo Kolomiiets.
 - Co-authors (other members whose code or checks are part of this feature):
   - Illia Yerokhin: `fetch_job_posting` on `/api/mcp` for `job-context` T9a (`e2c0e9c`)
-- Review: the author reviewed the feature before merging PRs #4 to #7 (2026-11-15).
+- Review: the author reviewed the feature with AI assistance before merging PRs #4 to #7 (2026-11-15); the co-author (Illia Yerokhin) took part in the review.
+- Statuses and evidence were re-checked with an AI assistant (Claude Code) on 2026-11-28.
