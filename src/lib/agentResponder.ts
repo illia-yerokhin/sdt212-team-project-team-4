@@ -16,6 +16,7 @@ import {
   scrubSensitiveOutput,
   scrubSensitiveValue,
   defaultClientRateLimiter,
+  ClientRateLimitError,
 } from "./guardrails";
 import { profileStore } from "./cv/profileStore";
 import { vacancyStore } from "./jobs/store";
@@ -132,6 +133,17 @@ export const agentResponder: Responder = async function* ({
     throw new Error(mapped.message);
   }
 
+  // Guardrail: each message the user sends (one reply, however many tool steps it
+  // takes) counts against the per-session limit. A burst is refused here, before any
+  // request, so a reply is never cut off half-way after an approved action has run.
+  const rate = defaultClientRateLimiter.checkAndRecord();
+  if (!rate.allowed) {
+    throw new ClientRateLimitError(
+      rate.error ?? "Rate limit reached. Please wait before sending another message.",
+      rate.retryAfterMs,
+    );
+  }
+
   const settings = getSettings();
   const model = settings.selectedModel;
   const careerTask = context?.careerTask ? CareerTaskSchema.parse(context.careerTask) : undefined;
@@ -189,13 +201,6 @@ export const agentResponder: Responder = async function* ({
   while (stepCount < MAX_TOOL_STEPS) {
     stepCount++;
     if (signal?.aborted) break;
-
-    // Guardrail: every request to the model counts against the per-session limit,
-    // so a burst is refused here without calling the server.
-    const rate = defaultClientRateLimiter.checkAndRecord();
-    if (!rate.allowed) {
-      throw new Error(rate.error ?? "Rate limit reached. Please wait before sending another message.");
-    }
 
     const res = await fetch("/api/chat", {
       method: "POST",

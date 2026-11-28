@@ -102,6 +102,20 @@ describe("guardrails module", () => {
       expect(cleaned).toMatchObject({ title: "Posting", count: 2, ok: true, empty: null });
       expect(toolOutput.items[0]).toEqual({ text: `contact ${userKey}` });
     });
+
+    it("does not corrupt ordinary words, company slugs or source URLs", () => {
+      const userKey = "sk-or-v1-11112222333344445555";
+      const text = "Experience with sk-learn and risk-management; company abc-sk-software.";
+      expect(scrubSensitiveOutput(text, userKey)).toBe(text);
+
+      const result = {
+        sourceUrl: "https://jobs.dou.ua/companies/sk-solutions-and-consulting-2024/vacancies/123456/",
+        text: `Apply at https://example.test/?key=${userKey}`,
+      };
+      const cleaned = scrubSensitiveValue(result, userKey);
+      expect(cleaned.sourceUrl).toBe(result.sourceUrl);
+      expect(cleaned.text).not.toContain(userKey);
+    });
   });
 
   describe("Client rate limiter (AC-5)", () => {

@@ -268,6 +268,10 @@ export function mapProviderError(
         }
         break;
     }
+  } else if ((statusCodeOrError as any)?.name === "ClientRateLimitError") {
+    // The app's own burst limit (guardrails): keep its message and wait time.
+    kind = "rate_limit";
+    message = String((statusCodeOrError as Error).message);
   } else if (statusCodeOrError instanceof Error || typeof statusCodeOrError === "object") {
     const errObj = statusCodeOrError as any;
     const rawMsg = errObj?.message || (typeof statusCodeOrError === "string" ? statusCodeOrError : "");
