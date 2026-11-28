@@ -38,6 +38,8 @@ export interface Message {
   processNotes?: ProcessNote[];
   sources?: CitationSource[];
   career?: CareerMessageContext;
+  /** CV evidence a career-skill answer cited, kept so its references render as readable chips. */
+  cvEvidence?: Array<{ ref: string; label: string; text: string }>;
 }
 
 export interface ProcessNote {

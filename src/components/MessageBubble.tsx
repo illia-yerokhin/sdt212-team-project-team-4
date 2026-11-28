@@ -10,6 +10,8 @@ import { ProcessLog } from "./ProcessLog";
 import { isPinnedToolCall } from "@/lib/agentProcess";
 import { normalizeVacancyUrl } from "@/lib/jobs/schema";
 import { SKILL_LABELS } from "@/lib/skills/catalog";
+import { linkEvidenceRefs, refsFromEvidenceHref } from "@/lib/skills/evidence";
+import { EvidenceChip } from "./EvidenceChip";
 
 interface MessageBubbleProps {
   message: Message;
@@ -91,6 +93,10 @@ export function MessageBubble({ message, onApproveTool, onDenyTool, isStreaming 
                     </td>
                   ),
                   a: ({ href, children }) => {
+                    const evidenceRefs = refsFromEvidenceHref(href);
+                    if (evidenceRefs) {
+                      return <EvidenceChip refs={evidenceRefs} evidence={message.cvEvidence ?? []} label={children} />;
+                    }
                     const sourceUrl = href ? normalizeVacancyUrl(href) : null;
                     const isKnownJob = /^(?:https?:\/\/(?:www\.)?work\.ua)?\/(?:en\/)?jobs\/|^(?:https?:\/\/jobs\.dou\.ua)?\/companies\/[^/]+\/vacancies\//i.test(href ?? "");
                     if (isKnownJob && (!sourceUrl || !message.sources?.some((source) => source.url === sourceUrl))) return <span title="This vacancy was not returned by retrieval">{children} (unverified source)</span>;
@@ -119,7 +125,7 @@ export function MessageBubble({ message, onApproveTool, onDenyTool, isStreaming 
                   },
                 }}
               >
-                {message.content}
+                {message.cvEvidence?.length ? linkEvidenceRefs(message.content, message.cvEvidence) : message.content}
               </ReactMarkdown>
             ) : null}
           </div>

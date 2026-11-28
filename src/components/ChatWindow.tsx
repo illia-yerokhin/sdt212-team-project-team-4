@@ -20,6 +20,7 @@ import { ChatScrollContext } from "./chatScroll";
 import { CareerSkillControls } from "./CareerSkillControls";
 import { CareerSelectionSchema, careerMessageContext, sameCareerContext, type CareerSelection, type CareerTask } from "@/lib/skills/context";
 import { prepareCareerTask } from "@/lib/skills/clientContext";
+import { citedEvidence } from "@/lib/skills/evidence";
 
 interface ChatWindowProps {
   conversation: Conversation | null;
@@ -252,7 +253,10 @@ export function ChatWindow({
       }
     } finally {
       // No text after the last tool step: the last note was the answer.
-      const finalized = finalizeProcess(assistantMessage);
+      let finalized = finalizeProcess(assistantMessage);
+      // Keep the CV evidence the answer cited, so its references render as readable chips.
+      const cited = careerTask?.profile ? citedEvidence(finalized.content, careerTask.profile.evidence) : [];
+      if (cited.length) finalized = { ...finalized, cvEvidence: cited };
       if (finalized !== assistantMessage) {
         assistantMessage = finalized;
         activeMessages = [...messagesWithUser, assistantMessage];
@@ -295,11 +299,18 @@ export function ChatWindow({
     }
   };
 
+  const careerControls = (
+    <CareerSkillControls
+      selection={selection}
+      onChange={changeSelection}
+      onStart={() => { void sendMessage(selection?.skillName === "cv-vacancy-match" ? "Compare my saved CV with the selected vacancy. Show evidence for each requirement and practical next steps." : "Start a mock interview for the selected vacancy. Give a short practice plan, then ask me one question and wait for my answer."); }}
+      isStreaming={isStreaming}
+      canStart={!disabled}
+    />
+  );
+
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-slate-50 dark:bg-slate-950 overflow-clip transition-colors duration-150">
-      <div className="flex-shrink-0 max-h-[45vh] overflow-y-auto border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-        <CareerSkillControls selection={selection} onChange={changeSelection} onStart={() => { void sendMessage(selection?.skillName === "cv-vacancy-match" ? "Compare my saved CV with the selected vacancy. Show evidence for each requirement and practical next steps." : "Start a mock interview for the selected vacancy. Give a short practice plan, then ask me one question and wait for my answer."); }} isStreaming={isStreaming} canStart={!disabled} />
-      </div>
       {/* Messages Scroll Area */}
       <div ref={scrollAreaRef} onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 md:px-8 py-4">
         <div className="max-w-4xl 2xl:max-w-5xl mx-auto">
@@ -348,7 +359,12 @@ export function ChatWindow({
             libraryCount={library.sources.filter((s) => s.id !== PROFILE_SOURCE_ID).length}
             onDetach={(id) => library.toggleAttach(id, false)}
             onOpenPanel={() => setIsContextOpen(true)}
+            extra={careerControls}
           />
+        )}
+        {/* In a career skill, Context attachments are not used: only the skill chip is shown. */}
+        {conversation && selection && (
+          <div className="w-full max-w-4xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-1.5">{careerControls}</div>
         )}
 
         <Composer
