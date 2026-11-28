@@ -6,6 +6,7 @@ import { conversationStorage } from "@/lib/storage";
 import { sourceStore } from "@/lib/context/sourceStore";
 import { quizStore } from "@/lib/quiz/quizStore";
 import { clearAllLocalData } from "@/lib/clearAllData";
+import { settleStaleApprovals } from "@/lib/staleApprovals";
 
 export function useConversations() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -15,7 +16,14 @@ export function useConversations() {
   // Load from storage on mount
   useEffect(() => {
     try {
-      const list = conversationStorage.list() as Conversation[];
+      const stored = conversationStorage.list() as Conversation[];
+      // An approval left open before a reload can never run; show it as denied.
+      const list = settleStaleApprovals(stored);
+      if (list !== stored) {
+        list.forEach((conv, i) => {
+          if (conv !== stored[i]) conversationStorage.save(conv);
+        });
+      }
       setConversations(list);
       if (list.length > 0) {
         setActiveConversationId(list[0].id);
