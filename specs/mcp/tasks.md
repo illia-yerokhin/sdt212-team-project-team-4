@@ -30,7 +30,7 @@
 - After: T1, T2
 - Files in scope: `src/lib/mcp/client.ts`, `tests/mcpClient.test.ts`
 - Check: `npm test` passes: the demo tool is returned with `source: mcp` and risk `read`; a server outside the allowlist is refused; a name clash with an existing tool is rejected; no key or history is sent in the request.
-- Status: done. `tests/mcpClient.test.ts` (13 tests: `source: mcp` and `read` risk, unknown server refused, non-HTTP URL refused, name clash rejected, only tool arguments sent) passes. See `checklist.md` AC-2, AC-3, AC-5.
+- Status: done. `tests/mcpClient.test.ts` (12 tests: `source: mcp` and `read` risk, unknown server refused, non-HTTP URL refused, name clash rejected, only tool arguments sent) passes. See `checklist.md` AC-2, AC-3, AC-5.
 
 ### T4: Connect to the chat loop and verify
 

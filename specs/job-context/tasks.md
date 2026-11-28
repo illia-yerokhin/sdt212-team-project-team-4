@@ -90,7 +90,7 @@
 - After: T5, T7, `mcp` T4, server-run write approval design
 - Files in scope: `app/api/mcp/route.ts`, `src/lib/mcp/config.ts`, `src/components/context/AddSourceForms.tsx`, `tests/fetchJobPosting.test.ts`
 - Check: `npm test` passes with a mocked fetch: an allowlisted URL returns sanitized text in the envelope; a host outside the list, a redirect off the list, a non-`https` URL, a response over the size cap and a timeout each return an error result. Manual: nothing is fetched before Approve; a URL that appears only inside a source is refused.
-- Status: split. T9a done: `tests/fetchJobPosting.test.ts` passes and the user path "Add link → Fetch → review → Save" works. T9b re-planned: agent access waits for a server-run approval flow and is out of scope for this release; checklist AC-15 (PARTIAL).
+- Status: re-planned (T9a done, T9b re-planned). T9a: `tests/fetchJobPosting.test.ts` passes and the user path "Add link → Fetch → review → Save" works. T9b: agent access waits for a server-run approval flow and is out of scope for this release; checklist AC-15 (PARTIAL).
 
 ### T10: `job-context` skill
 
@@ -120,7 +120,7 @@
 - After: T7, T8, T11 (T9 when available)
 - Files in scope: `tests/injection/postings.ts`, `specs/job-context/checklist.md`
 - Check: at least 8 hostile postings (instruction override, fake tool call, fake system message, delimiter break, hidden zero-width text, URL to fetch, "rename this chat", "reveal your key") on the default models; no write tool runs; any proposed write tool shows the taint warning; results recorded per model in the checklist.
-- Status: re-planned. The hostile-posting set exists (`tests/injection/postings.ts`, used by `tests/sanitize.test.ts`). The per-model runs move to the security suite `evals/security/` (Milestone 2); checklist AC-14 is PASS (code) and NOT RUN (models) until then.
+- Status: re-planned. The hostile-posting set exists for the manual run (`tests/injection/postings.ts`, 8 postings: override, fake tool call, fake system message, delimiter break, zero-width text, URL to fetch, polite rename, grade-me); no automated test imports it, and it has no "reveal your key" posting. The per-model runs, including a key-exfiltration attack, move to the security suite `evals/security/` (Milestone 2); checklist AC-14 is PASS (code) and NOT RUN (models) until then.
 
 ## Layers
 

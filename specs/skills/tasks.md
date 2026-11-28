@@ -74,7 +74,7 @@ Acceptance criteria are numbered 1 to 10 in [spec.md](spec.md) and are referred 
 - Owner: Andrii Moroz (RAG)
 - Files in scope: `tests/skills.test.ts`, `tests/careerContext.test.ts`, `tests/careerFixture.ts`, career cases in `tests/agentResponder.test.ts`, `tests/agentResponderContext.test.ts`, `tests/chatRoute.test.ts`, `tests/vacancySources.test.ts`
 - Check: `npm test` is green and makes no paid provider request.
-- Status: done. `npm test`: 36 files, 294 tests pass on `03735b6`; model requests are mocked.
+- Status: done. `npm test` is green; model requests are mocked.
 
 ### S9: Documentation
 

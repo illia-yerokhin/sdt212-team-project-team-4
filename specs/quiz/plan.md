@@ -1,6 +1,6 @@
 # quiz: technical plan
 
-> Status: draft.
+> Status: implemented as planned.
 
 ## Choices
 

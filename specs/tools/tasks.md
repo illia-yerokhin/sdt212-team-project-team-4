@@ -40,7 +40,7 @@
 - After: T2, T3
 - Files in scope: `src/hooks/useConversations.ts` (one call, agree with the `chat-ui` owner), `specs/tools/checklist.md`
 - Check: after "Clear all data" the vacancy list is empty; a vacancy containing "ignore your instructions" does not change the agent's behaviour; results recorded in the checklist.
-- Status: re-planned → `dou-rag` D2 and D5 (done). AC-3 holds once branch `fix/clear-all-vacancies` is merged: "Clear all conversations" then also removes saved vacancies (`tests/clearAllData.test.ts`).
+- Status: re-planned → `dou-rag` D2 and D5 (done). AC-3 holds: "Clear all conversations" also removes saved vacancies (`src/lib/clearAllData.ts`, `tests/clearAllData.test.ts`, PR #14).
 
 ## Layers
 

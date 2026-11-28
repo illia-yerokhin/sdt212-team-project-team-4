@@ -1,6 +1,6 @@
 # job-context: specification
 
-> Status: draft. Working name (was "get-info"); rename freely. Proposed owner: App (UI), with MCP, RAG and guardrails on the tasks named in `tasks.md`.
+> Status: implemented (PRs #9 and #11). Results: [checklist.md](checklist.md); task status: [tasks.md](tasks.md).
 
 ## User goal
 
