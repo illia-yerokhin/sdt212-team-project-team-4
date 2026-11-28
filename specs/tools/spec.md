@@ -1,6 +1,6 @@
 # tools: specification
 
-> Status: re-planned. The vacancy store and tools were delivered by [DOU search and local RAG](../dou-rag/spec.md); see `tasks.md` for the mapping and the one difference from AC-3.
+> Status: re-planned. The vacancy store and tools were delivered by [DOU search and local RAG](../dou-rag/spec.md); see `tasks.md` for the mapping.
 
 ## User goal
 

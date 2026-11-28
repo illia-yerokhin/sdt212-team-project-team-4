@@ -1,6 +1,6 @@
 # job-context: specification
 
-> Status: draft. Working name (was "get-info"); rename freely. Proposed owner: App (UI), with MCP, RAG and guardrails on the tasks named in `tasks.md`.
+> Status: implemented (PRs #9 and #11). Results: [checklist.md](checklist.md); task status: [tasks.md](tasks.md).
 
 ## User goal
 
@@ -67,7 +67,7 @@ Data and tools:
 
 ## Open questions
 
-- Feature name: `job-context` is a working name. Open.
+- Feature name: `job-context` (was "get-info"). Resolved: the name is kept.
 - `tools` spec plans a `vacancyStore` with `save_vacancy` and `list_vacancies`. Proposal: this library replaces it (a vacancy is a source of kind `job_posting`), and `tools` T1 to T3 are re-scoped or dropped. Agree with MCP and RAG. Open.
 - Host allowlist for links. Proposal: `www.linkedin.com/jobs`, `djinni.co`, `jobs.dou.ua`, `www.work.ua`, `robota.ua`, `boards.greenhouse.io`, `jobs.lever.co`. LinkedIn and some boards block anonymous server requests or forbid scraping in their terms; check each site's terms and robots rules before adding it. Open.
 - Limits. Proposal: `MAX_SOURCE_CHARS` 15 000, `MAX_CONTEXT_CHARS` 30 000, `MAX_SOURCE_FILE_BYTES` 200 KB, at most 30 library sources. `MAX_BODY_BYTES` (100 KB) must grow to fit a full context block plus history. Open, confirm with the team.

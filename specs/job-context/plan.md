@@ -1,6 +1,6 @@
 # job-context: technical plan
 
-> Status: draft.
+> Status: implemented as planned, except T9b (see [tasks.md](tasks.md)).
 
 ## Choices
 

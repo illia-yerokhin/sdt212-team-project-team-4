@@ -5,7 +5,7 @@
 - Browser-side PII & profile redaction: extends `redact.ts` with `redactFreeText(text, profile)` and `restoreFreeText(text, mapping)` so chat messages automatically mask private profile values plus regex-detected emails and phone numbers before leaving the browser.
 - Prompt injection framing: `inspectAndFrameInput(text)` detects instruction-override patterns and wraps pasted blocks in `<untrusted_data>...</untrusted_data>` tags, reinforcing the system prompt rule.
 - Output scrubbing: `scrubSensitiveOutput(text, apiKey)` strips any `sk-or-*` / `sk-*` key patterns and Bearer tokens from model outputs.
-- Client rate limiter: a lightweight sliding-window counter (`SlidingWindowRateLimiter`) caps requests to `MAX_REQUESTS_PER_MINUTE = 15`.
+- Client rate limiter: a lightweight sliding-window counter (`SlidingWindowRateLimiter`) caps replies to `DEFAULT_MAX_REQUESTS_PER_MINUTE = 15`; `agentResponder` checks it once per reply and throws `ClientRateLimitError` when the limit is reached.
 - Tests: Vitest suite in `tests/guardrails.test.ts` covering PII redaction, restoration, injection detection, output key scrubbing, and rate limiting.
 
 ## Components and filessrc/lib/guardrails/

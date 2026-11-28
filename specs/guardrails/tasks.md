@@ -30,7 +30,7 @@
 - After: none
 - Files in scope: `src/lib/guardrails/outputGuard.ts`, `src/lib/guardrails/rateLimiter.ts`, `src/lib/guardrails/index.ts`, `tests/guardrails.test.ts`
 - Check: `npm test` passes: any `sk-or-v1-...` token in output text becomes `[REDACTED]`; requests exceeding `MAX_REQUESTS_PER_MINUTE` return `allowed: false` with retry delay.
-- Status: done. `tests/guardrails.test.ts` (`sk-or-v1-…` scrubbed to `[REDACTED]`, rate limiter returns `allowed: false` with a delay) passes; checklist AC-4, AC-5.
+- Status: done. `tests/guardrails.test.ts` (`sk-or-v1-…` scrubbed to `[REDACTED]`, nested tool outputs scrubbed, slugs and URLs left intact, rate limiter returns `allowed: false` with a delay) passes. Both are wired into `agentResponder.ts` (branch `fix/guardrail-gaps`): the limiter once per reply, the scrubber on streamed text and all tool results; checklist AC-4, AC-5.
 
 ### T4: Verification against criteria
 
@@ -40,7 +40,7 @@
 - After: T1, T2, T3
 - Files in scope: `specs/guardrails/checklist.md`
 - Check: `npm test` is green across all suites; checklist records pass evidence for AC-1 to AC-6.
-- Status: done. AC-1 to AC-6 recorded as PASS in `checklist.md`; `npm test` green (36 files, 294 tests on `03735b6`).
+- Status: done. AC-1 to AC-6 recorded as PASS in `checklist.md`; `npm test` green.
 
 ## Layers
 

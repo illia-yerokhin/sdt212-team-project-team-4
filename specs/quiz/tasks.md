@@ -40,7 +40,7 @@
 - After: T3
 - Files in scope: `src/lib/tools/createQuiz.ts`, `src/lib/tools/index.ts` (register), `tests/createQuiz.test.ts`
 - Check: `npm test` passes: the tool is `read` and `runsOn: client`; valid arguments save a quiz keyed by the tool call id and return `{ quizId, questionCount, status }` without the rubric; invalid arguments return an error result the model can act on.
-- Status: done. `create_quiz` is `read` and `runsOn: client`, saves by tool call id and returns no rubric (`tests/quiz.test.ts`); checklist AC-7.
+- Status: done. `create_quiz` is `read` and `runsOn: client`, saves by tool call id and returns no rubric; the planned `tests/createQuiz.test.ts` was merged into `tests/quiz.test.ts`; checklist AC-7.
 
 ### T5: Evaluation route and grader prompt
 
@@ -50,7 +50,7 @@
 - After: T3, `job-context` T5
 - Files in scope: `app/api/quiz/evaluate/route.ts`, `src/lib/quiz/evaluatePrompt.ts`, `tests/quizEvaluate.test.ts`
 - Check: `npm test` with a mocked model: a valid model result passes through; an invalid one after retry returns an error kind, not a partial result; a missing key returns 401; an over-limit body returns a clear 4xx; the request to the model holds no history and no key in the body. Manual `curl` with a throwaway key returns a result for a fixture quiz.
-- Status: done. `tests/quizEvaluate.test.ts` (valid result, invalid output after retry, missing key, over-limit body, no history or key in the body) passes; checklist AC-9, AC-10, AC-11, AC-14.
+- Status: done. `tests/quizEvaluate.test.ts` covers a valid structured result, the JSON-in-text fallback, invalid output reported as an error, provider errors rethrown, and answers enclosed in delimited blocks; `tests/quiz.test.ts` "sends ordered question/answer pairs, no history, and a source summary" covers the request body. The 401 without a key and 413 over the size limit are checked by reading `app/api/quiz/evaluate/route.ts`, not by a test. Checklist AC-9, AC-10, AC-11, AC-14.
 
 ### T6: Wire quiz into the chat
 

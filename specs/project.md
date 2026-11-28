@@ -1,7 +1,7 @@
 # Project
 
 - Members: Artem Ankudinov, Kyrylo Kolomiiets, Andrii Moroz, Illia Yerokhin
-- Private repository link, with the instructor invited: [<URL>](https://github.com/illia-yerokhin/sdt212-team-project-team-4)
+- Private repository link, with the instructor invited: <https://github.com/illia-yerokhin/sdt212-team-project-team-4>
 - The app in one sentence: Job-search assistant: an AI chat that checks how well your profile fits a vacancy, helps build a CV, runs mock interviews and turns your weak topics into quizzes.
 
 ## Named modules

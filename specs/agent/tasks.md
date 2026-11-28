@@ -112,7 +112,7 @@ Prerequisite: `chat-ui` is merged (its T1 to T12). Each task below changes one m
 - After: T10
 - Files in scope: `src/lib/tools/getCurrentDatetime.ts`, `src/lib/tools/renameConversation.ts`, `tests/tools.test.ts`
 - Check: `npm test` passes: `get_current_datetime` returns an ISO date and the time zone and is marked `read`; `rename_conversation` rejects an empty title and a title over 80 characters, calls the rename callback with a valid title, and is marked `write`.
-- Status: done. see `checklist.md` AC-10, AC-11, AC-12 (PASS); `npm test` green.
+- Status: done. See `checklist.md` AC-10, AC-11, AC-12 (PASS). A pending approval left open and reloaded is shown as denied and nothing runs (`src/lib/staleApprovals.ts`, `tests/staleApprovals.test.ts`, branch `fix/guardrail-gaps`).
 
 ### T12: Tool loop in the chat route
 
@@ -122,7 +122,7 @@ Prerequisite: `chat-ui` is merged (its T1 to T12). Each task below changes one m
 - After: T6, T10
 - Files in scope: `app/api/chat/route.ts`, `src/lib/agentLimits.ts`
 - Check: a `curl` request that includes a tool definition gets a tool call back from a tool-capable model; a request with a tool result continues to a final answer; a model that keeps calling tools is stopped after `MAX_TOOL_STEPS`; a request without tools behaves as in T6.
-- Status: done. see `checklist.md` AC-10 (PASS); `npm test` green.
+- Status: done, with the step loop in the browser: `/api/chat` runs one model step per request (`maxSteps: 1`, `tests/chatRoute.test.ts`), and `agentResponder.ts` repeats requests with tool results up to `MAX_TOOL_STEPS`. See `checklist.md` AC-10 (PASS).
 
 ### T13: Tool call card
 

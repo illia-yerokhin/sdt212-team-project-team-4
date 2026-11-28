@@ -1,6 +1,6 @@
 # basic-chat: technical plan
 
-# This is old feature, and shouldn't be processed.
+> Status: re-planned. This first draft was split into `chat-ui` and `agent`; see [tasks.md](tasks.md).
 
 ## Choices
 
