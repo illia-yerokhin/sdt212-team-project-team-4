@@ -17,7 +17,7 @@ Integrated against master at `0ee4d21` on 2026-11-15; task IDs and criteria re-c
 
 ## Integration run
 
-- [x] D5, S8: `npm test` at integration (`0ee4d21`): 294 tests pass across 36 files, including all existing Context, quiz, MCP and guardrail suites.
+- [x] D5, S8: `npm test` at the merge of PR #12 (`73261cb`): 294 tests pass across 36 files, including all existing Context, quiz, MCP and guardrail suites.
 - [x] D5: `npx tsc --noEmit` passes; the production build also checks types.
 - [x] D5: `npm run build` passes with the existing and new API routes present.
 - [x] D1, D4: Production browser: `/jobs` automatically imports five Python vacancies from DOU and retrieves a Docker passage with an original vacancy link.
