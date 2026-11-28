@@ -55,7 +55,7 @@ export function PrivacyNotice() {
               • <strong>Personal data advisory:</strong> Do not paste sensitive personal details you do not want transmitted to the LLM provider (such as government IDs, passwords, phone numbers, or third-party private data).
             </div>
             <div>
-              • <strong>Full control:</strong> You can remove your API key or clear all stored conversations at any time in Settings.
+              • <strong>Full control:</strong> You can remove your API key in Settings, and delete all stored conversations, Context materials, quizzes and saved vacancies at any time with "Clear all conversations" at the bottom of the sidebar.
             </div>
           </div>
         )}

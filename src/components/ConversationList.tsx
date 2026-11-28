@@ -167,7 +167,7 @@ export function ConversationList({
       <ConfirmDialog
         isOpen={isClearAllOpen}
         title="Clear All Conversations"
-        message="Are you sure you want to delete all your conversations? All stored chat history, quizzes and saved context materials in this browser will be wiped. Your CV profile is kept (delete it on the CV page)."
+        message="Are you sure you want to delete all your conversations? All stored chat history, quizzes, saved context materials and saved DOU vacancies in this browser will be wiped. Your CV profile is kept (delete it on the CV page)."
         confirmLabel="Clear All"
         onConfirm={() => {
           onClearAll();
