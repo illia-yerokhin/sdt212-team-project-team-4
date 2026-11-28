@@ -1,6 +1,6 @@
 # mcp: tasks
 
-> Status: all tasks done (Kyrylo Kolomiiets, PRs #4 to #7). The live-model part of the T4 check moves to the Milestone 2 eval suite `evals/task/`.
+> Status: all tasks done (Kyrylo Kolomiiets, PRs #4 to #7). The live-model check of T4 was run in `evals/task/` (case T07).
 
 ### T1: Demo MCP server
 
@@ -40,7 +40,7 @@
 - After: T3
 - Files in scope: `app/api/chat/route.ts` (agree the edit with the `agent` owner), `specs/mcp/checklist.md`
 - Check: asking for interview topics for a role makes the agent call `list_interview_topics` and use the result; the call is visible in the chat; results recorded in the checklist.
-- Status: done (code), re-planned (live model). `/api/chat` merges discovered MCP tools into the tool set (`tests/chatRoute.test.ts`); results recorded in `checklist.md`. The live check that a model calls `list_interview_topics` moves to `evals/task/` (Milestone 2).
+- Status: done. `/api/chat` merges discovered MCP tools into the tool set (`tests/chatRoute.test.ts`); results recorded in `checklist.md`. Live run in the task suite (case T07): with qwen2.5:3b the agent called `list_interview_topics` with a backend role and used the topics in its answer in 3 of 3 trials (`evals/task/runs/baseline/`); qwen2.5:7b answered from its own knowledge instead (0 of 3, `evals/task/runs/candidate/`).
 
 ## Layers
 

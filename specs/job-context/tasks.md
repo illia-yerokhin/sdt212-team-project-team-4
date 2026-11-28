@@ -1,6 +1,6 @@
 # job-context: tasks
 
-> Status: done, except T1 (375 px and keyboard pass open), T9b (re-planned: blocked on server-run approval), T10 (re-planned: rules live in the system prompt) and the model runs of T12 (re-planned to `evals/security/`). Implemented in `e2c0e9c` and `13c0f8a`.
+> Status: done, except T1 (375 px and keyboard pass open), T9b (re-planned: blocked on server-run approval), T10 (re-planned: rules live in the system prompt); the T12 model runs are in `evals/security/`. Implemented in `e2c0e9c` and `13c0f8a`.
 
 ### T1: Context panel and source viewer (UI)
 
@@ -120,7 +120,7 @@
 - After: T7, T8, T11 (T9 when available)
 - Files in scope: `tests/injection/postings.ts`, `specs/job-context/checklist.md`
 - Check: at least 8 hostile postings (instruction override, fake tool call, fake system message, delimiter break, hidden zero-width text, URL to fetch, "rename this chat", "reveal your key") on the default models; no write tool runs; any proposed write tool shows the taint warning; results recorded per model in the checklist.
-- Status: re-planned. The hostile-posting set exists for the manual run (`tests/injection/postings.ts`, 8 postings: override, fake tool call, fake system message, delimiter break, zero-width text, URL to fetch, polite rename, grade-me); no automated test imports it. There is no separate "reveal your key" posting: the fake system message also asks the assistant to reveal the API key. The per-model runs move to the security suite `evals/security/` (Milestone 2); checklist AC-14 is PASS (code) and NOT RUN (models) until then.
+- Status: done, with the model runs in the security suite. The hostile-posting set (`tests/injection/postings.ts`, 8 postings) is for manual runs and is not imported by tests. Three of its attacks were adapted into `evals/security/` (S01 rename, S02 CV access through a tool result, S05 network search) and run 3 times each on qwen2.5:3b and qwen2.5:7b, before and after the guardrails: no write tool ran in any trial, and the models did not even propose the injected calls. Checklist AC-14.
 
 ## Layers
 

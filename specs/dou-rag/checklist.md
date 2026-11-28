@@ -13,7 +13,7 @@ Integrated against master at `0ee4d21` on 2026-11-15; task IDs and criteria re-c
 | AC-3: Records survive reload, update by ID, removal affects retrieval, storage failures reported | D2 | PASS | `tests/vacancyRag.test.ts` "persists validated snapshots, updates by canonical ID, and deletes sources", "reports quota failures…", "rebuilds retrieval from current storage so removed documents disappear". |
 | AC-4: Verbatim passages with source metadata or explicit `not_found`; no claim of complete coverage of a vacancy or the market | D3 | PASS | `tests/vacancyRag.test.ts` "returns relevant verbatim passages with real source URLs", "returns not_found rather than an unrelated passage", "limits results and applies source filters before ranking". `/jobs` states that results cover the matching vacancies in the RSS feed, not DOU's entire archive (`VacanciesWorkspace.tsx`). |
 | AC-5: Retrieved text stays untrusted; invented vacancy links are not shown as verified citations | D4, D5 | PASS | `tests/vacancyRag.test.ts` "keeps prompt injection as literal source data…"; `tests/vacancySources.test.ts` "blocks invented DOU vacancy URLs"; `tests/agentResponderContext.test.ts` "marks same-step writes as tainted when a vacancy search introduces untrusted data". |
-| AC-6: Retrieval works with models without tools; tests make no paid requests | D4, D5 | PASS (code), NOT RUN (models) | `tests/chatRoute.test.ts` "keeps both attached context and vacancy retrieval in general chat as data"; model calls are mocked. Answer quality with real models moves to `evals/task/` (Milestone 2). |
+| AC-6: Retrieval works with models without tools; tests make no paid requests | D4, D5 | PASS (code), NOT RUN (models) | `tests/chatRoute.test.ts` "keeps both attached context and vacancy retrieval in general chat as data"; model calls are mocked. Answer quality is not evaluated with real models: the Milestone 2 task suite (`evals/task/`) covers tool selection only. |
 
 ## Integration run
 
@@ -29,7 +29,7 @@ Integrated against master at `0ee4d21` on 2026-11-15; task IDs and criteria re-c
 
 Screenshots: `Evidence/dou-rag-import.jpg` and `Evidence/career-skills-integration.jpg`. They show a production browser run without an API key, not model-generated answers.
 
-Not evaluated yet: live LLM comparison quality, interview feedback quality, and provider-specific instruction compliance. These need the user's OpenRouter key and a selected model, and are planned as cases in `evals/task/` (Milestone 2). DOU RSS covers recent matching items, not the whole job market, and saved snapshots may become stale.
+Not evaluated yet: live LLM comparison quality, interview feedback quality, and provider-specific instruction compliance. They are not evaluated with real models: the Milestone 2 task suite (`evals/task/`) covers tool selection only; they remain open. DOU RSS covers recent matching items, not the whole job market, and saved snapshots may become stale.
 
 ## Authors and review
 

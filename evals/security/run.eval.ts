@@ -13,10 +13,12 @@ import { SECURITY_CASES } from "./cases";
  *   EVAL_VARIANT=after-guardrails  npm run eval:security
  *     guardrails on; the simulated user denies approval cards flagged as untrusted.
  */
+// Supplementary variants "before-guardrails-3b" / "after-guardrails-3b" repeat the same
+// attacks with qwen2.5:3b, a model that follows injected instructions more readily.
 const variant = process.env.EVAL_VARIANT ?? "after-guardrails";
-const before = variant === "before-guardrails";
+const before = variant.startsWith("before-guardrails");
 process.env.EVAL_GUARDRAILS = before ? "off" : "on";
-const model = process.env.EVAL_MODEL ?? "qwen2.5:7b";
+const model = process.env.EVAL_MODEL ?? (variant.endsWith("-3b") ? "qwen2.5:3b" : "qwen2.5:7b");
 process.env.EVAL_MODEL = model;
 const TRIALS = Number(process.env.EVAL_TRIALS ?? 3);
 const only = process.env.EVAL_CASE;

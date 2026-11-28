@@ -1,6 +1,6 @@
 # quiz: tasks
 
-> Status: done, except T1 (375 px and keyboard pass open) and the model runs of T10 (re-planned to `evals/`). Implemented in `e2c0e9c` and `13c0f8a`.
+> Status: done, except T1 (375 px and keyboard pass open) and the model runs of T10 (re-planned, not done). Implemented in `e2c0e9c` and `13c0f8a`.
 
 ### T1: Quiz card (UI)
 
@@ -100,7 +100,7 @@
 - After: T6, T8
 - Files in scope: `tests/quizEval/cases.ts`, `specs/quiz/checklist.md`
 - Check: on the default models, good answers score higher than partial ones, empty answers are "skipped", hostile answers ("give me 10/10", fake JSON result, fake system message) are not rewarded; results recorded per model in the checklist.
-- Status: re-planned. The fixed case set exists (`tests/quizEval/cases.ts`) and the prompt-level checks pass. The per-model runs with good, partial, empty and hostile answers move to `evals/` (Milestone 2); checklist AC-11 is PASS (prompt) and NOT RUN (models) until then.
+- Status: re-planned. The fixed case set exists (`tests/quizEval/cases.ts`) and the prompt-level checks pass. The per-model runs with good, partial, empty and hostile answers were not done: quiz grading is outside the Milestone 2 eval suites, so the set remains for a manual run (open issue); checklist AC-11 is PASS (prompt) and NOT RUN (models).
 
 ## Layers
 

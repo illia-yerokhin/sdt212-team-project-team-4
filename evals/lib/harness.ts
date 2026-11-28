@@ -59,6 +59,7 @@ export interface Trace {
       routeMaxStepsPerRequest: number;
       clientMaxToolSteps: number;
       temperature: string;
+      contextLength: string;
       guardrails: "on" | "off";
       approvalPolicy: ApprovalPolicy;
     };
@@ -172,6 +173,7 @@ export async function runCase(c: EvalCase, opts: RunOptions): Promise<Trace> {
         routeMaxStepsPerRequest: 1,
         clientMaxToolSteps: MAX_TOOL_STEPS,
         temperature: "provider default (not set by the app)",
+        contextLength: `${process.env.EVAL_NUM_CTX ?? "8192"} tokens (OLLAMA_CONTEXT_LENGTH on the Ollama server)`,
         guardrails: opts.guardrails,
         approvalPolicy: opts.approvalPolicy,
       },

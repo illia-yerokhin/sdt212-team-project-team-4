@@ -19,7 +19,7 @@ if (!["task", "security"].includes(suite) || !variant) {
 }
 const file = variant === "grade" ? `evals/${suite}/grade.eval.ts` : `evals/${suite}/run.eval.ts`;
 const env = { ...process.env, ...(variant === "grade" ? {} : { EVAL_VARIANT: variant }) };
-if (suite === "security" && variant !== "grade") env.EVAL_GUARDRAILS = variant === "before-guardrails" ? "off" : "on";
+if (suite === "security" && variant !== "grade") env.EVAL_GUARDRAILS = variant.startsWith("before-guardrails") ? "off" : "on";
 
 const result = spawnSync("npx", ["vitest", "run", "--config", "evals/vitest.config.ts", file], {
   stdio: "inherit",
