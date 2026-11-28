@@ -46,3 +46,16 @@ export class SlidingWindowRateLimiter {
 }
 
 export const defaultClientRateLimiter = new SlidingWindowRateLimiter();
+
+/**
+ * Raised when the app's own client limiter refuses a request. It is not a provider
+ * error, so its message (with the wait time) is shown to the user unchanged.
+ */
+export class ClientRateLimitError extends Error {
+  readonly retryAfterMs: number;
+  constructor(message: string, retryAfterMs: number) {
+    super(message);
+    this.name = "ClientRateLimitError";
+    this.retryAfterMs = retryAfterMs;
+  }
+}

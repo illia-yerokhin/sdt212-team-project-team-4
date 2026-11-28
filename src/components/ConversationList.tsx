@@ -12,7 +12,7 @@ interface ConversationListProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
-  onClearAll: () => void;
+  onClearAll: (options: { removeKey: boolean }) => void;
   onOpenSettings: () => void;
   theme?: "light" | "dark";
   onToggleTheme?: () => void;
@@ -31,6 +31,12 @@ export function ConversationList({
 }: ConversationListProps) {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [isClearAllOpen, setIsClearAllOpen] = useState(false);
+  const [removeKeyToo, setRemoveKeyToo] = useState(false);
+
+  const closeClearAll = () => {
+    setIsClearAllOpen(false);
+    setRemoveKeyToo(false);
+  };
 
   return (
     <aside className="w-[85vw] max-w-xs md:w-64 lg:w-72 md:max-w-none bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 flex flex-col h-full border-r border-slate-200 dark:border-slate-800 transition-colors duration-150">
@@ -170,11 +176,21 @@ export function ConversationList({
         message="Are you sure you want to delete all your conversations? All stored chat history, quizzes, saved context materials and saved DOU vacancies in this browser will be wiped. Your CV profile is kept (delete it on the CV page)."
         confirmLabel="Clear All"
         onConfirm={() => {
-          onClearAll();
-          setIsClearAllOpen(false);
+          onClearAll({ removeKey: removeKeyToo });
+          closeClearAll();
         }}
-        onCancel={() => setIsClearAllOpen(false)}
-      />
+        onCancel={closeClearAll}
+      >
+        <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={removeKeyToo}
+            onChange={(e) => setRemoveKeyToo(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-rose-600 focus:ring-2 focus:ring-rose-500"
+          />
+          <span>Also remove my OpenRouter API key from this browser</span>
+        </label>
+      </ConfirmDialog>
     </aside>
   );
 }

@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   isDestructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Extra controls shown under the message, e.g. an option checkbox. */
+  children?: React.ReactNode;
 }
 
 export function ConfirmDialog({
@@ -22,6 +24,7 @@ export function ConfirmDialog({
   isDestructive = true,
   onConfirm,
   onCancel,
+  children,
 }: ConfirmDialogProps) {
   useEffect(() => {
     if (!isOpen) return;
@@ -50,6 +53,7 @@ export function ConfirmDialog({
         <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
           {message}
         </p>
+        {children}
         <div className="flex justify-end gap-3 pt-2">
           <button
             type="button"

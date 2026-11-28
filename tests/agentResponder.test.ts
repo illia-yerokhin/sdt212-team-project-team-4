@@ -511,4 +511,64 @@ describe("agentResponder", () => {
     ).toHaveLength(5);
     expect(mockState.executionCalls).toHaveLength(0);
   });
+
+  it("counts each reply once, however many tool steps it takes, and refuses the 16th without calling the server", async () => {
+    for (let i = 0; i < 14; i++) {
+      await collectEvents();
+    }
+    expect(mockState.fetchCalls).toHaveLength(14);
+
+    // The 15th reply needs two requests (a tool step, then the answer); it is not cut off.
+    setupLocalTools(localTool("local_read", "read"));
+    queueResponses(
+      dataStreamResponse(toolCallChunk("local-1", "local_read")),
+      dataStreamResponse('0:"finished"\n'),
+    );
+    const events = await collectEvents();
+    expect(events.at(-1)).toMatchObject({ type: "text", text: "finished" });
+    expect(mockState.fetchCalls).toHaveLength(16);
+
+    const refused = collectEvents();
+    await expect(refused).rejects.toMatchObject({ name: "ClientRateLimitError" });
+    await expect(refused).rejects.toThrow("Rate limit reached");
+    expect(mockState.fetchCalls).toHaveLength(16);
+  });
+
+  it("scrubs key-like strings from server (MCP) tool results too", async () => {
+    const leaked = "sk-or-v1-abcdef1234567890abcdef";
+    queueResponses(
+      dataStreamResponse(
+        toolCallChunk("server-1", "list_interview_topics", { role: "qa" }),
+        toolResultChunk("server-1", { topics: [`Never share ${leaked}`] }),
+      ),
+      dataStreamResponse('0:"finished"\n'),
+    );
+
+    const events = await collectEvents();
+
+    const resultEvent = events.find((event) => event.type === "tool_result");
+    expect(JSON.stringify(resultEvent.result)).not.toContain(leaked);
+    expect(JSON.stringify(mockState.fetchCalls[1].body.messages)).not.toContain(leaked);
+  });
+
+  it("scrubs key-like strings from tool results before showing them or sending them back", async () => {
+    const leaked = "sk-or-v1-abcdef1234567890abcdef";
+    setupLocalTools(localTool("local_read", "read"));
+    mockState.executionOutcome = {
+      success: true,
+      result: { note: `copied from a posting: ${leaked}`, nested: [mockState.key] },
+    };
+    queueResponses(
+      dataStreamResponse(toolCallChunk("local-1", "local_read")),
+      dataStreamResponse('0:"finished"\n'),
+    );
+
+    const events = await collectEvents();
+
+    const resultEvent = events.find((event) => event.type === "tool_result");
+    expect(JSON.stringify(resultEvent.result)).not.toContain(leaked);
+    expect(JSON.stringify(resultEvent.result)).not.toContain(mockState.key);
+    expect(JSON.stringify(resultEvent.result)).toContain("[REDACTED]");
+    expect(JSON.stringify(mockState.fetchCalls[1].body.messages)).not.toContain(leaked);
+  });
 });

@@ -4,6 +4,7 @@ import {
   getProviderErrorDiagnostics,
   mapProviderError,
 } from "../src/lib/errors";
+import { ClientRateLimitError } from "../src/lib/guardrails";
 
 function makeRetryError(lastError: Error): RetryError {
   return new RetryError({
@@ -238,5 +239,12 @@ describe("errors", () => {
     const dummyKey = "sk-or-v1-secret-1234567890abcdef";
     const mapped = mapProviderError(new Error(`Failed with key ${dummyKey}`), dummyKey);
     expect(mapped.message).not.toContain(dummyKey);
+  });
+
+  it("keeps the app's own rate-limit message and wait time instead of the provider text", () => {
+    const own = "Rate limit reached (15 requests per minute). Please wait 42s before sending another message.";
+    const mapped = mapProviderError(new ClientRateLimitError(own, 42_000));
+    expect(mapped).toMatchObject({ kind: "rate_limit", message: own });
+    expect(mapped.message).not.toContain("select another free model");
   });
 });

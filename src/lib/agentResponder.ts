@@ -9,7 +9,15 @@ import { buildAttachedBlock } from "./context/resolve";
 import { MAX_CONTEXT_CHARS } from "./context/schema";
 import { UNTRUSTED_NOTICE } from "./context/untrusted";
 import type { ChatMessage } from "./chatRequest";
-import { redactFreeText, restoreFreeText, inspectAndFrameInput, scrubSensitiveOutput } from "./guardrails";
+import {
+  redactFreeText,
+  restoreFreeText,
+  inspectAndFrameInput,
+  scrubSensitiveOutput,
+  scrubSensitiveValue,
+  defaultClientRateLimiter,
+  ClientRateLimitError,
+} from "./guardrails";
 import { profileStore } from "./cv/profileStore";
 import { vacancyStore } from "./jobs/store";
 import { searchVacancies } from "./rag/search";
@@ -123,6 +131,17 @@ export const agentResponder: Responder = async function* ({
   if (!key) {
     const mapped = mapProviderError(401);
     throw new Error(mapped.message);
+  }
+
+  // Guardrail: each message the user sends (one reply, however many tool steps it
+  // takes) counts against the per-session limit. A burst is refused here, before any
+  // request, so a reply is never cut off half-way after an approved action has run.
+  const rate = defaultClientRateLimiter.checkAndRecord();
+  if (!rate.allowed) {
+    throw new ClientRateLimitError(
+      rate.error ?? "Rate limit reached. Please wait before sending another message.",
+      rate.retryAfterMs,
+    );
   }
 
   const settings = getSettings();
@@ -358,7 +377,7 @@ export const agentResponder: Responder = async function* ({
           toolCallId: pending.call.toolCallId,
           toolName: pending.call.toolName,
           result: serverResultAvailable
-            ? pending.serverResult
+            ? scrubSensitiveValue(pending.serverResult, key)
             : { error: toolError },
           error: toolError,
         };
@@ -435,6 +454,10 @@ export const agentResponder: Responder = async function* ({
           denied = true;
         }
       }
+
+      // Guardrail: no key-like string from a tool result is shown, stored or sent back.
+      toolResult = scrubSensitiveValue(toolResult, key);
+      if (toolError) toolError = scrubSensitiveOutput(toolError, key);
 
       yield {
         type: "tool_result",
