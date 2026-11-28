@@ -1,5 +1,7 @@
 # local-cv-creator: tasks
 
+> Status: all tasks done (Illia Yerokhin, `5ea334b`). Verification recorded in `checklist.md` by Artem Ankudinov (`fdb14e8`).
+
 Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); replace with names. The feature belongs to the App module. The profile model is built by RAG and the redaction by guardrails, as agreed in `project.md`.
 
 ### T1: Profile schema and defaults
@@ -10,6 +12,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: `chat-ui` T1
 - Files in scope: `src/lib/cv/schema.ts`, `src/lib/cv/defaults.ts`, `tests/cv/schema.test.ts`
 - Check: `npm test` is green: a sample profile passes; a profile without a full name fails; an unknown section type fails; every section, entry and field has an id; `schemaVersion` is present; over-long strings are rejected.
+- Status: done. see `checklist.md` AC-2, AC-3, AC-10 (PASS); `npm test` green.
 
 ### T2: Profile store
 
@@ -19,6 +22,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T1
 - Files in scope: `src/lib/cv/profileStore.ts`, `tests/cv/profileStore.test.ts`
 - Check: `npm test` is green: save then load returns the same profile; delete removes it; corrupted JSON returns a "corrupted" result instead of throwing; blocked storage does not crash; a spy on `fetch` shows no network call.
+- Status: done. see `checklist.md` AC-4, AC-11, AC-12 (PASS); `npm test` green.
 
 ### T3: Redaction and restore
 
@@ -28,6 +32,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T1
 - Files in scope: `src/lib/cv/redact.ts`, `tests/cv/redact.test.ts`
 - Check: `npm test` is green: a private field and a private section are replaced; placeholders identify their field (for example, `{start_date_1}` and `{end_date_1}`), and fields in custom sections include the section name; the same value gets the same placeholder in marked fields; matching text in other fields and descriptions stays unchanged; output is deterministic; restoring the redacted profile returns the original values; unknown placeholders are left untouched.
+- Status: done. see `checklist.md` AC-7, AC-8, AC-9 (PASS); `npm test` green.
 
 ### T4: Profile state hook
 
@@ -37,6 +42,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T1, T2
 - Files in scope: `src/hooks/useProfile.ts`
 - Check: with a small test page or unit test: adding, removing, renaming and reordering sections and entries update the state; the full-name error appears when the name is empty; a reload restores the profile; a corrupted store leads to the "start a new profile" offer.
+- Status: done. see `checklist.md` AC-2, AC-3, AC-4 (PASS); `npm test` green.
 
 ### T5: Editor forms
 
@@ -46,6 +52,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T4
 - Files in scope: `src/components/cv/CvEditor.tsx`, `src/components/cv/PersonalInfoForm.tsx`, `src/components/cv/SectionEditor.tsx`, `src/components/cv/EntryEditor.tsx`
 - Check: manual checklist: the empty name shows an error; optional and custom sections can be added, renamed and removed; entries can be added, edited, deleted and reordered with the buttons; every field has a label; everything works with the keyboard only.
+- Status: done. see `checklist.md` AC-2, AC-3, AC-13 (PASS); `npm test` green.
 
 ### T6: Privacy marks and AI view
 
@@ -55,6 +62,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T3, T5
 - Files in scope: `src/components/cv/PrivacyToggle.tsx`, `src/components/cv/AiViewPanel.tsx`
 - Check: manual checklist: personal information fields start as private; marking a field or a section changes the panel at once; marked items show a lock icon and the text "Private"; only marked fields are replaced in the panel, and matching text in other fields stays unchanged; the notice that marks do not change the exported CV is visible.
+- Status: done. see `checklist.md` AC-7, AC-8, AC-14 (PASS); `npm test` green.
 
 ### T7: CV preview and print styles
 
@@ -64,6 +72,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T4
 - Files in scope: `src/components/cv/CvPreview.tsx`, `src/styles/cv-print.css`
 - Check: the preview updates as you type, follows the user's order and hides empty sections and entries; entries with only dates or a location remain visible; text such as `<script>alert(1)</script>` is shown as text; printing to PDF in Chrome and Firefox gives A4 pages with selectable text, correct Ukrainian letters, the editor hidden, entries not split where avoidable, and real values even when fields are marked private.
+- Status: done. see `checklist.md` AC-5, AC-6 (PASS); `npm test` green.
 
 ### T8: JSON export, import and delete
 
@@ -73,6 +82,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T2, T5
 - Files in scope: `src/lib/cv/exportImport.ts`, `src/components/cv/ImportExportMenu.tsx`, `src/components/cv/DeleteProfileDialog.tsx`, `tests/cv/exportImport.test.ts`
 - Check: `npm test` is green: export then import gives an equal profile; a file larger than 1 MB, a file that is not JSON, a file that fails the schema and a file with a `__proto__` key are rejected or cleaned. Manual: export shows the warning; import asks for confirmation before replacing a profile; delete asks for confirmation and empties the editor.
+- Status: done. see `checklist.md` AC-10, AC-11 (PASS); `npm test` green.
 
 ### T9: Page assembly
 
@@ -82,6 +92,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T5, T6, T7, T8
 - Files in scope: `app/cv/page.tsx`, `src/components/cv/CvWorkspace.tsx`, `app/page.tsx` (one link to `/cv`; agree the edit with the `chat-ui` owner)
 - Check: `/cv` works without an OpenRouter key; at 375 px width the editor and the preview switch with tabs; a keyboard-only run covers the editor, reordering, dialogs and print; after load, the browser network panel shows no request carrying profile data and no third-party host; the CSP reports no violation; the notice from AC-14 is visible; the chat page links to `/cv` and `/cv` links back to the chat.
+- Status: done. see `checklist.md` AC-1, AC-12, AC-13, AC-14 (PASS); `npm test` green.
 
 ### T10: Verification against criteria
 
@@ -91,6 +102,7 @@ Owners are the module owners from `project.md` (App, MCP, RAG, guardrails); repl
 - After: T9
 - Files in scope: `specs/app/local-cv-creator/checklist.md` (results only; no code changes)
 - Check: each of AC-1 to AC-14 is marked passed or failed with brief evidence. Also checked: text such as `<script>` and `<img onerror=...>` in every field appears as text in the preview and in the printed output; an imported file with a very long string or a `__proto__` key is rejected or cleaned; a search of the built files finds no third-party host; values in marked fields are replaced in the AI view while matching text in other fields remains unchanged.
+- Status: done. AC-1 to AC-14 recorded as PASS in `checklist.md` by Artem Ankudinov (`fdb14e8`).
 
 ## Layers
 

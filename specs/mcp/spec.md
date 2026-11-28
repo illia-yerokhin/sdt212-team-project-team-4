@@ -1,6 +1,6 @@
 # mcp: specification
 
-> Status: placeholder. This holds only the smallest slice that later MCP work builds on. The owner refines it before work starts. Owner: MCP module.
+> Status: implemented (PRs #4 to #7). Owner: Kyrylo Kolomiiets. Results: [checklist.md](checklist.md).
 
 ## User goal
 

@@ -1,6 +1,6 @@
 # rag: tasks
 
-> Status: original task proposal. See [DOU search and local RAG](../dou-rag/spec.md) for implemented scope, acceptance criteria, and verification. The tasks below describe the earlier saved-vacancy-only proposal.
+> Status: re-planned. Implemented by Andrii Moroz as [DOU search and local RAG](../dou-rag/spec.md) (tasks D1 to D5), which replaces this saved-vacancy-only proposal. No work is tracked here.
 
 ### T1: Chunker
 
@@ -10,6 +10,7 @@
 - After: none
 - Files in scope: `src/lib/rag/chunk.ts`, `tests/chunk.test.ts`
 - Check: `npm test` passes: chunks cover the whole text, none is empty, and each keeps the source id and title.
+- Status: re-planned → `dou-rag` D3 (done): BM25 over overlapping windows in `src/lib/rag/search.ts` replaces a separate chunker.
 
 ### T2: Keyword search
 
@@ -19,6 +20,7 @@
 - After: T1
 - Files in scope: `src/lib/rag/search.ts`, `tests/search.test.ts`
 - Check: `npm test` passes: a query with a word from a chunk returns that chunk first; a query with no matching word returns "nothing found"; at most `K` results.
+- Status: re-planned → `dou-rag` D3 (done): top passages with source metadata, or an explicit `not_found` (`tests/vacancyRag.test.ts`).
 
 ### T3: `search_materials` tool
 
@@ -28,6 +30,7 @@
 - After: T2, `tools` T1
 - Files in scope: `src/lib/tools/searchMaterials.ts`
 - Check: the tool is marked `read`; with two saved vacancies a question about one returns fragments with that source's title; the browser's network tab shows no request during the search.
+- Status: re-planned → `dou-rag` D4 (done): the read tool is `search_vacancy_materials`; General chat also attaches retrieved passages automatically.
 
 ### T4: Test questions and verification
 
@@ -37,6 +40,7 @@
 - After: T3
 - Files in scope: `specs/rag/checklist.md`
 - Check: for each question the expected source is returned or "nothing found" is returned as expected; the agent's answers name sources and do not invent content; results recorded.
+- Status: re-planned → `dou-rag` D3 (retrieval tests, done). Model-answer quality with real models moves to `evals/task/` (Milestone 2).
 
 ## Layers
 
