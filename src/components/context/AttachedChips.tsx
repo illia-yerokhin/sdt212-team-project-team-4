@@ -16,6 +16,8 @@ interface AttachedChipsProps {
   libraryCount: number;
   onDetach: (id: string) => void;
   onOpenPanel: () => void;
+  /** Extra controls shown right after the Context button (e.g. the career skill picker). */
+  extra?: React.ReactNode;
 }
 
 export type BudgetLevel = "ok" | "warn" | "over";
@@ -37,7 +39,7 @@ export function itemsOverBudget(items: AttachedChipItem[], max = MAX_CONTEXT_CHA
   return over;
 }
 
-export function AttachedChips({ items, libraryCount, onDetach, onOpenPanel }: AttachedChipsProps) {
+export function AttachedChips({ items, libraryCount, onDetach, onOpenPanel, extra }: AttachedChipsProps) {
   const total = items.reduce((n, i) => n + i.chars, 0);
   const level = budgetLevel(total);
   const pct = Math.min(100, Math.round((total / MAX_CONTEXT_CHARS) * 100));
@@ -62,6 +64,7 @@ export function AttachedChips({ items, libraryCount, onDetach, onOpenPanel }: At
             {items.length}
           </span>
         </button>
+        {extra}
         {items.map((i) => (
           <span
             key={i.id}
