@@ -511,4 +511,35 @@ describe("agentResponder", () => {
     ).toHaveLength(5);
     expect(mockState.executionCalls).toHaveLength(0);
   });
+
+  it("refuses a burst over the client rate limit without calling the server", async () => {
+    for (let i = 0; i < 15; i++) {
+      await collectEvents();
+    }
+    expect(mockState.fetchCalls).toHaveLength(15);
+
+    await expect(collectEvents()).rejects.toThrow("Rate limit reached");
+    expect(mockState.fetchCalls).toHaveLength(15);
+  });
+
+  it("scrubs key-like strings from tool results before showing them or sending them back", async () => {
+    const leaked = "sk-or-v1-abcdef1234567890abcdef";
+    setupLocalTools(localTool("local_read", "read"));
+    mockState.executionOutcome = {
+      success: true,
+      result: { note: `copied from a posting: ${leaked}`, nested: [mockState.key] },
+    };
+    queueResponses(
+      dataStreamResponse(toolCallChunk("local-1", "local_read")),
+      dataStreamResponse('0:"finished"\n'),
+    );
+
+    const events = await collectEvents();
+
+    const resultEvent = events.find((event) => event.type === "tool_result");
+    expect(JSON.stringify(resultEvent.result)).not.toContain(leaked);
+    expect(JSON.stringify(resultEvent.result)).not.toContain(mockState.key);
+    expect(JSON.stringify(resultEvent.result)).toContain("[REDACTED]");
+    expect(JSON.stringify(mockState.fetchCalls[1].body.messages)).not.toContain(leaked);
+  });
 });

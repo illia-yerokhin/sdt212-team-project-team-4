@@ -89,7 +89,10 @@ export default function Home() {
             setIsMobileMenuOpen(false);
           }}
           onDelete={deleteConversation}
-          onClearAll={clearAllConversations}
+          onClearAll={({ removeKey }) => {
+            clearAllConversations();
+            if (removeKey) removeApiKey();
+          }}
           onOpenSettings={() => setIsSettingsOpen(true)}
           theme={theme}
           onToggleTheme={toggleTheme}

@@ -4,6 +4,7 @@ import {
   restoreFreeText,
   inspectAndFrameInput,
   scrubSensitiveOutput,
+  scrubSensitiveValue,
   SlidingWindowRateLimiter,
 } from "../src/lib/guardrails";
 import { createDefaultProfile, createField } from "../src/lib/cv/defaults";
@@ -83,6 +84,23 @@ describe("guardrails module", () => {
       expect(cleaned).not.toContain(userKey);
       expect(cleaned).not.toContain("sk-proj-abcdef1234567890");
       expect(cleaned).toContain("[REDACTED]");
+    });
+
+    it("scrubs keys nested anywhere in a tool output without changing the input", () => {
+      const userKey = "sk-or-v1-11112222333344445555";
+      const toolOutput = {
+        title: "Posting",
+        items: [{ text: `contact ${userKey}` }, "Bearer sk-proj-abcdef1234567890"],
+        count: 2,
+        ok: true,
+        empty: null,
+      };
+      const cleaned = scrubSensitiveValue(toolOutput, userKey);
+
+      expect(JSON.stringify(cleaned)).not.toContain(userKey);
+      expect(JSON.stringify(cleaned)).not.toContain("sk-proj-abcdef1234567890");
+      expect(cleaned).toMatchObject({ title: "Posting", count: 2, ok: true, empty: null });
+      expect(toolOutput.items[0]).toEqual({ text: `contact ${userKey}` });
     });
   });
 
