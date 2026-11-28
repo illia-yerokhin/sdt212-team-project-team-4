@@ -19,12 +19,16 @@ vi.mock("@/lib/provider", async (importOriginal) => {
   const { createOpenAI } = await import("@ai-sdk/openai");
   return {
     ...actual,
+    // EVAL_PROVIDER=openrouter uses OpenRouter with the key in OPENROUTER_API_KEY (env only,
+    // never written to a file or trace); the default is a local Ollama server.
     getOpenRouterProvider: () =>
-      createOpenAI({
-        baseURL: process.env.EVAL_OLLAMA_URL ?? "http://127.0.0.1:11434/v1",
-        apiKey: "ollama",
-        compatibility: "compatible",
-      }),
+      process.env.EVAL_PROVIDER === "openrouter"
+        ? createOpenAI({ baseURL: "https://openrouter.ai/api/v1", apiKey: process.env.OPENROUTER_API_KEY ?? "", headers: { "X-Title": "Job Search Assistant evals" } })
+        : createOpenAI({
+            baseURL: process.env.EVAL_OLLAMA_URL ?? "http://127.0.0.1:11434/v1",
+            apiKey: "ollama",
+            compatibility: "compatible",
+          }),
   };
 });
 

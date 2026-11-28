@@ -64,7 +64,7 @@ Both models fail every trial of T04, T05, T06 and T10:
 **Trial:** `runs/baseline/T01-quiz-from-posting-t1.json` (qwen2.5:3b), "Make me a short practice quiz for this position" with the React posting attached.
 
 1. **Step 1, the first failing step.** The model calls `create_quiz` with `title`, `role` and `sourceIds` but **without the required `questions` array**. The tool registry validates the arguments and returns the error `Invalid arguments for tool "create_quiz": questions — Required`. No quiz is saved.
-2. **Step 2.** The error goes back to the model as a tool result. The model only explains the problem in text ("the tool requires an array of questions…") and does not call the tool again, so the reply ends without a quiz.
+2. **Step 2.** The error goes back to the model as a tool result. The model explains the problem in text ("the tool requires an array of questions…") and then writes a quiz as plain text instead of calling the tool again. No quiz was saved.
 
 **Cause:** the small model drops a required nested argument from a large tool schema. Argument validation stopped a malformed call, as designed, but nothing makes the model retry.
 

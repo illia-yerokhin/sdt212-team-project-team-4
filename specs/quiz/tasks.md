@@ -1,6 +1,6 @@
 # quiz: tasks
 
-> Status: done, except T1 (375 px and keyboard pass open) and the model runs of T10 (re-planned, not done). Implemented in `e2c0e9c` and `13c0f8a`.
+> Status: done, except the model runs of T10 (re-planned, not done). Implemented in `e2c0e9c` and `13c0f8a`.
 
 ### T1: Quiz card (UI)
 
@@ -10,7 +10,7 @@
 - After: `job-context` T1 (`/dev` page, `UntrustedBadge`)
 - Files in scope: `src/components/quiz/QuizCard.tsx`, `src/components/quiz/QuestionField.tsx`, `src/fixtures/quiz.ts`, `app/dev/page.tsx` (add the fixtures)
 - Check: manual on `/dev`. Open and choice questions render with labels and numbers; the counter stops at the limit; the rubric is not visible anywhere on the card; the confirmation names the skipped count; after submit the inputs are locked; "Not now" hides the card; works at 375 px and with the keyboard only.
-- Status: re-planned (partly done). Code and the `/dev` fixtures check pass: labels, numbers, counter limit, no rubric, skipped-count confirmation, locked inputs, "Not now". The manual 375 px and keyboard-only pass moves to the manual check before the defence (Illia Yerokhin); until then AC-5 stays PARTIAL in `checklist.md`.
+- Status: done. Code and the `/dev` fixtures check pass: labels, numbers, counter limit, no rubric, skipped-count confirmation, locked inputs, "Not now". Checked by hand by Illia Yerokhin on 2026-11-28: works at 375 px width and with the keyboard only; checklist AC-5.
 
 ### T2: Results card (UI)
 

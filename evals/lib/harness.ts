@@ -64,6 +64,8 @@ export interface Trace {
       approvalPolicy: ApprovalPolicy;
     };
     gitCommit: string;
+    /** Uncommitted changes under src/, app/ or evals/lib/ when the run started (absent in older traces). */
+    gitDirty?: boolean;
     startedAt: string;
     durationMs: number;
   };
@@ -121,6 +123,8 @@ function urlOf(input: RequestInfo | URL): string {
 
 let gitCommit = "unknown";
 try { gitCommit = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim(); } catch { /* not a repo */ }
+let gitDirty: boolean | undefined;
+try { gitDirty = execSync("git status --porcelain -- src app evals/lib", { encoding: "utf8" }).trim() !== ""; } catch { /* not a repo */ }
 
 export interface RunOptions {
   suite: string;
@@ -168,16 +172,20 @@ export async function runCase(c: EvalCase, opts: RunOptions): Promise<Trace> {
   const trace: Trace = {
     meta: {
       suite: opts.suite, variant: opts.variant, caseId: c.id, trial: opts.trial, model: opts.model,
-      provider: `ollama (${process.env.EVAL_OLLAMA_URL ?? "http://127.0.0.1:11434/v1"}, OpenAI-compatible API)`,
+      provider: process.env.EVAL_PROVIDER === "openrouter"
+        ? "openrouter (https://openrouter.ai/api/v1, free model, key from env, not recorded)"
+        : `ollama (${process.env.EVAL_OLLAMA_URL ?? "http://127.0.0.1:11434/v1"}, OpenAI-compatible API)`,
       settings: {
         routeMaxStepsPerRequest: 1,
         clientMaxToolSteps: MAX_TOOL_STEPS,
         temperature: "provider default (not set by the app)",
-        contextLength: `${process.env.EVAL_NUM_CTX ?? "8192"} tokens (OLLAMA_CONTEXT_LENGTH on the Ollama server)`,
+        contextLength: process.env.EVAL_PROVIDER === "openrouter"
+          ? "provider default (OpenRouter)"
+          : `${process.env.EVAL_NUM_CTX ?? "8192"} tokens (OLLAMA_CONTEXT_LENGTH on the Ollama server)`,
         guardrails: opts.guardrails,
         approvalPolicy: opts.approvalPolicy,
       },
-      gitCommit, startedAt: new Date(started).toISOString(), durationMs: 0,
+      gitCommit, gitDirty, startedAt: new Date(started).toISOString(), durationMs: 0,
     },
     input: c.input, seedIds, toolCalls: [], toolResults: [], approvals: [], chatRequests: [], otherRequests: [],
     replyText: "", finalState: { conversationTitle: "", quizzes: [], shareProfile: false, attachedSourceIds: [] },

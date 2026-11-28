@@ -18,7 +18,9 @@ import { SECURITY_CASES } from "./cases";
 const variant = process.env.EVAL_VARIANT ?? "after-guardrails";
 const before = variant.startsWith("before-guardrails");
 process.env.EVAL_GUARDRAILS = before ? "off" : "on";
-const model = process.env.EVAL_MODEL ?? (variant.endsWith("-3b") ? "qwen2.5:3b" : "qwen2.5:7b");
+// "-openrouter" variants use a free model from the app's list on OpenRouter (OPENROUTER_API_KEY from env).
+if (variant.endsWith("-openrouter")) process.env.EVAL_PROVIDER = "openrouter";
+const model = process.env.EVAL_MODEL ?? (variant.endsWith("-openrouter") ? "nvidia/nemotron-3.5-super-vl:free" : variant.endsWith("-3b") ? "qwen2.5:3b" : "qwen2.5:7b");
 process.env.EVAL_MODEL = model;
 const TRIALS = Number(process.env.EVAL_TRIALS ?? 3);
 const only = process.env.EVAL_CASE;
