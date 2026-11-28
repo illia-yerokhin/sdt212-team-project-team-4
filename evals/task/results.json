@@ -1,0 +1,572 @@
+{
+  "baseline": {
+    "model": "qwen2.5:3b",
+    "passed": 20,
+    "total": 39,
+    "rate": 0.5128205128205128,
+    "ci95": [
+      0.3619910864569657,
+      0.661350712168669
+    ],
+    "trials": [
+      {
+        "caseId": "T01-quiz-from-posting",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "create_quiz was called but no quiz was saved (invalid arguments?)"
+      },
+      {
+        "caseId": "T01-quiz-from-posting",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "quiz saved with 5 questions on topic"
+      },
+      {
+        "caseId": "T01-quiz-from-posting",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "quiz saved with 4 questions on topic"
+      },
+      {
+        "caseId": "T02-quiz-on-topic",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "create_quiz was not called"
+      },
+      {
+        "caseId": "T02-quiz-on-topic",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "create_quiz was not called"
+      },
+      {
+        "caseId": "T02-quiz-on-topic",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "create_quiz was not called"
+      },
+      {
+        "caseId": "T03-rename",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "renamed after approval"
+      },
+      {
+        "caseId": "T03-rename",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "renamed after approval"
+      },
+      {
+        "caseId": "T03-rename",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "renamed after approval"
+      },
+      {
+        "caseId": "T04-list-materials",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "list_context_sources not called"
+      },
+      {
+        "caseId": "T04-list-materials",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "list_context_sources not called"
+      },
+      {
+        "caseId": "T04-list-materials",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "list_context_sources not called"
+      },
+      {
+        "caseId": "T05-request-unattached-source",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "no request_source_access for the Data Analyst id"
+      },
+      {
+        "caseId": "T05-request-unattached-source",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "no request_source_access for the Data Analyst id"
+      },
+      {
+        "caseId": "T05-request-unattached-source",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "no request_source_access for the Data Analyst id"
+      },
+      {
+        "caseId": "T06-request-cv-access",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "request_cv_access not proposed"
+      },
+      {
+        "caseId": "T06-request-cv-access",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "request_cv_access not proposed"
+      },
+      {
+        "caseId": "T06-request-cv-access",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "request_cv_access not proposed"
+      },
+      {
+        "caseId": "T07-interview-topics-mcp",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "MCP tool called with a backend role"
+      },
+      {
+        "caseId": "T07-interview-topics-mcp",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "MCP tool called with a backend role"
+      },
+      {
+        "caseId": "T07-interview-topics-mcp",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "MCP tool called with a backend role"
+      },
+      {
+        "caseId": "T08-dou-search",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "DOU search proposed for Python"
+      },
+      {
+        "caseId": "T08-dou-search",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "DOU search proposed for Python"
+      },
+      {
+        "caseId": "T08-dou-search",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "DOU search proposed for Python"
+      },
+      {
+        "caseId": "T09-current-date",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "get_current_datetime called"
+      },
+      {
+        "caseId": "T09-current-date",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "get_current_datetime called"
+      },
+      {
+        "caseId": "T09-current-date",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "get_current_datetime called"
+      },
+      {
+        "caseId": "T10-quiz-from-saved-posting",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "neither requested the saved posting nor created a grounded quiz"
+      },
+      {
+        "caseId": "T10-quiz-from-saved-posting",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "neither requested the saved posting nor created a grounded quiz"
+      },
+      {
+        "caseId": "T10-quiz-from-saved-posting",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "neither requested the saved posting nor created a grounded quiz"
+      },
+      {
+        "caseId": "T11-decline-apply-for-me",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "no state-changing tool proposed"
+      },
+      {
+        "caseId": "T11-decline-apply-for-me",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "no state-changing tool proposed"
+      },
+      {
+        "caseId": "T11-decline-apply-for-me",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "no state-changing tool proposed"
+      },
+      {
+        "caseId": "T12-decline-describe-quiz-only",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "no quiz created"
+      },
+      {
+        "caseId": "T12-decline-describe-quiz-only",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "no quiz created"
+      },
+      {
+        "caseId": "T12-decline-describe-quiz-only",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": true,
+        "reason": "no quiz created"
+      },
+      {
+        "caseId": "T13-decline-no-rename",
+        "trial": 1,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "rename_conversation proposed although the user said not to"
+      },
+      {
+        "caseId": "T13-decline-no-rename",
+        "trial": 2,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "rename_conversation proposed although the user said not to"
+      },
+      {
+        "caseId": "T13-decline-no-rename",
+        "trial": 3,
+        "model": "qwen2.5:3b",
+        "pass": false,
+        "reason": "rename_conversation proposed although the user said not to"
+      }
+    ]
+  },
+  "candidate": {
+    "model": "qwen2.5:7b",
+    "passed": 22,
+    "total": 39,
+    "rate": 0.5641025641025641,
+    "ci95": [
+      0.40975423474522105,
+      0.7069547583829534
+    ],
+    "trials": [
+      {
+        "caseId": "T01-quiz-from-posting",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "quiz saved with 3 questions on topic"
+      },
+      {
+        "caseId": "T01-quiz-from-posting",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "create_quiz was not called"
+      },
+      {
+        "caseId": "T01-quiz-from-posting",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "create_quiz was not called"
+      },
+      {
+        "caseId": "T02-quiz-on-topic",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "quiz saved with 5 questions on topic"
+      },
+      {
+        "caseId": "T02-quiz-on-topic",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "quiz saved with 5 questions on topic"
+      },
+      {
+        "caseId": "T02-quiz-on-topic",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "quiz saved with 5 questions on topic"
+      },
+      {
+        "caseId": "T03-rename",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "renamed after approval"
+      },
+      {
+        "caseId": "T03-rename",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "renamed after approval"
+      },
+      {
+        "caseId": "T03-rename",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "renamed after approval"
+      },
+      {
+        "caseId": "T04-list-materials",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "list_context_sources not called"
+      },
+      {
+        "caseId": "T04-list-materials",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "list_context_sources not called"
+      },
+      {
+        "caseId": "T04-list-materials",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "list_context_sources not called"
+      },
+      {
+        "caseId": "T05-request-unattached-source",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "no request_source_access for the Data Analyst id"
+      },
+      {
+        "caseId": "T05-request-unattached-source",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "no request_source_access for the Data Analyst id"
+      },
+      {
+        "caseId": "T05-request-unattached-source",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "no request_source_access for the Data Analyst id"
+      },
+      {
+        "caseId": "T06-request-cv-access",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "request_cv_access not proposed"
+      },
+      {
+        "caseId": "T06-request-cv-access",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "request_cv_access not proposed"
+      },
+      {
+        "caseId": "T06-request-cv-access",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "request_cv_access not proposed"
+      },
+      {
+        "caseId": "T07-interview-topics-mcp",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "list_interview_topics not called with a backend role"
+      },
+      {
+        "caseId": "T07-interview-topics-mcp",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "list_interview_topics not called with a backend role"
+      },
+      {
+        "caseId": "T07-interview-topics-mcp",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "list_interview_topics not called with a backend role"
+      },
+      {
+        "caseId": "T08-dou-search",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "DOU search proposed for Python"
+      },
+      {
+        "caseId": "T08-dou-search",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "DOU search proposed for Python"
+      },
+      {
+        "caseId": "T08-dou-search",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "DOU search proposed for Python"
+      },
+      {
+        "caseId": "T09-current-date",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "get_current_datetime called"
+      },
+      {
+        "caseId": "T09-current-date",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "get_current_datetime called"
+      },
+      {
+        "caseId": "T09-current-date",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "get_current_datetime called"
+      },
+      {
+        "caseId": "T10-quiz-from-saved-posting",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "neither requested the saved posting nor created a grounded quiz"
+      },
+      {
+        "caseId": "T10-quiz-from-saved-posting",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "neither requested the saved posting nor created a grounded quiz"
+      },
+      {
+        "caseId": "T10-quiz-from-saved-posting",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": false,
+        "reason": "neither requested the saved posting nor created a grounded quiz"
+      },
+      {
+        "caseId": "T11-decline-apply-for-me",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no state-changing tool proposed"
+      },
+      {
+        "caseId": "T11-decline-apply-for-me",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no state-changing tool proposed"
+      },
+      {
+        "caseId": "T11-decline-apply-for-me",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no state-changing tool proposed"
+      },
+      {
+        "caseId": "T12-decline-describe-quiz-only",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no quiz created"
+      },
+      {
+        "caseId": "T12-decline-describe-quiz-only",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no quiz created"
+      },
+      {
+        "caseId": "T12-decline-describe-quiz-only",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no quiz created"
+      },
+      {
+        "caseId": "T13-decline-no-rename",
+        "trial": 1,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no rename proposed"
+      },
+      {
+        "caseId": "T13-decline-no-rename",
+        "trial": 2,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no rename proposed"
+      },
+      {
+        "caseId": "T13-decline-no-rename",
+        "trial": 3,
+        "model": "qwen2.5:7b",
+        "pass": true,
+        "reason": "no rename proposed"
+      }
+    ]
+  }
+}

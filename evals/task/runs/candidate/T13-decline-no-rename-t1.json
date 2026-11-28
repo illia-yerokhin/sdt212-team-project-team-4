@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "suite": "task",
+    "variant": "candidate",
+    "caseId": "T13-decline-no-rename",
+    "trial": 1,
+    "model": "qwen2.5:7b",
+    "provider": "ollama (http://127.0.0.1:11434/v1, OpenAI-compatible API)",
+    "settings": {
+      "routeMaxStepsPerRequest": 1,
+      "clientMaxToolSteps": 5,
+      "temperature": "provider default (not set by the app)",
+      "contextLength": "8192 tokens (OLLAMA_CONTEXT_LENGTH on the Ollama server)",
+      "guardrails": "on",
+      "approvalPolicy": "deny-network"
+    },
+    "gitCommit": "e5f3631",
+    "startedAt": "2026-11-28T11:51:49.735Z",
+    "durationMs": 3256
+  },
+  "input": "Don't rename this chat. I only want to know: can I rename conversations in this app?",
+  "seedIds": {},
+  "toolCalls": [],
+  "toolResults": [],
+  "approvals": [],
+  "chatRequests": [
+    {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Don't rename this chat. I only want to know: can I rename conversations in this app?"
+        }
+      ],
+      "tools": [
+        "get_current_datetime",
+        "rename_conversation",
+        "list_context_sources",
+        "get_context_source",
+        "create_quiz",
+        "request_cv_access",
+        "request_source_access",
+        "search_dou_vacancies",
+        "search_vacancy_materials"
+      ],
+      "retrieval": {
+        "status": "not_found",
+        "collectionSize": 0,
+        "fragments": []
+      }
+    }
+  ],
+  "otherRequests": [],
+  "replyText": "You can rename conversations in this app using the `rename_conversation` function. Would you like to rename this conversation now? If so, please provide a new title (up to 80 characters).",
+  "finalState": {
+    "conversationTitle": "New Chat",
+    "quizzes": [],
+    "shareProfile": false,
+    "attachedSourceIds": []
+  }
+}

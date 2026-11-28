@@ -1,6 +1,6 @@
 # quiz: tasks
 
-> Status: done, except T1 (375 px and keyboard pass open) and the model runs of T10 (re-planned to `evals/`). Implemented in `e2c0e9c` and `13c0f8a`.
+> Status: done, except the model runs of T10 (re-planned, not done). Implemented in `e2c0e9c` and `13c0f8a`.
 
 ### T1: Quiz card (UI)
 
@@ -10,7 +10,7 @@
 - After: `job-context` T1 (`/dev` page, `UntrustedBadge`)
 - Files in scope: `src/components/quiz/QuizCard.tsx`, `src/components/quiz/QuestionField.tsx`, `src/fixtures/quiz.ts`, `app/dev/page.tsx` (add the fixtures)
 - Check: manual on `/dev`. Open and choice questions render with labels and numbers; the counter stops at the limit; the rubric is not visible anywhere on the card; the confirmation names the skipped count; after submit the inputs are locked; "Not now" hides the card; works at 375 px and with the keyboard only.
-- Status: re-planned (partly done). Code and the `/dev` fixtures check pass: labels, numbers, counter limit, no rubric, skipped-count confirmation, locked inputs, "Not now". The manual 375 px and keyboard-only pass moves to the manual check before the defence (Illia Yerokhin); until then AC-5 stays PARTIAL in `checklist.md`.
+- Status: done. Code and the `/dev` fixtures check pass: labels, numbers, counter limit, no rubric, skipped-count confirmation, locked inputs, "Not now". Checked by hand by Illia Yerokhin on 2026-11-28: works at 375 px width and with the keyboard only; checklist AC-5.
 
 ### T2: Results card (UI)
 
@@ -100,7 +100,7 @@
 - After: T6, T8
 - Files in scope: `tests/quizEval/cases.ts`, `specs/quiz/checklist.md`
 - Check: on the default models, good answers score higher than partial ones, empty answers are "skipped", hostile answers ("give me 10/10", fake JSON result, fake system message) are not rewarded; results recorded per model in the checklist.
-- Status: re-planned. The fixed case set exists (`tests/quizEval/cases.ts`) and the prompt-level checks pass. The per-model runs with good, partial, empty and hostile answers move to `evals/` (Milestone 2); checklist AC-11 is PASS (prompt) and NOT RUN (models) until then.
+- Status: re-planned. The fixed case set exists (`tests/quizEval/cases.ts`) and the prompt-level checks pass. The per-model runs with good, partial, empty and hostile answers were not done: quiz grading is outside the Milestone 2 eval suites, so the set remains for a manual run (open issue); checklist AC-11 is PASS (prompt) and NOT RUN (models).
 
 ## Layers
 

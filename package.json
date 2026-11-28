@@ -14,7 +14,11 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:task": "node evals/run.mjs task",
+    "eval:task:grade": "node evals/run.mjs task grade",
+    "eval:security": "node evals/run.mjs security",
+    "eval:security:grade": "node evals/run.mjs security grade"
   },
   "dependencies": {
     "@ai-sdk/openai": "^1.1.9",

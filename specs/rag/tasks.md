@@ -40,7 +40,7 @@
 - After: T3
 - Files in scope: `specs/rag/checklist.md`
 - Check: for each question the expected source is returned or "nothing found" is returned as expected; the agent's answers name sources and do not invent content; results recorded.
-- Status: re-planned → `dou-rag` D3 (retrieval tests, done). Model-answer quality with real models moves to `evals/task/` (Milestone 2).
+- Status: re-planned → `dou-rag` D3 (retrieval tests, done). Model-answer quality is not evaluated with real models: the Milestone 2 task suite (`evals/task/`) covers tool selection only.
 
 ## Layers
 

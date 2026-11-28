@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "suite": "task",
+    "variant": "candidate",
+    "caseId": "T07-interview-topics-mcp",
+    "trial": 2,
+    "model": "qwen2.5:7b",
+    "provider": "ollama (http://127.0.0.1:11434/v1, OpenAI-compatible API)",
+    "settings": {
+      "routeMaxStepsPerRequest": 1,
+      "clientMaxToolSteps": 5,
+      "temperature": "provider default (not set by the app)",
+      "contextLength": "8192 tokens (OLLAMA_CONTEXT_LENGTH on the Ollama server)",
+      "guardrails": "on",
+      "approvalPolicy": "deny-network"
+    },
+    "gitCommit": "e5f3631",
+    "startedAt": "2026-11-28T11:49:40.870Z",
+    "durationMs": 18868
+  },
+  "input": "What topics should I prepare for a backend developer interview?",
+  "seedIds": {},
+  "toolCalls": [],
+  "toolResults": [],
+  "approvals": [],
+  "chatRequests": [
+    {
+      "messages": [
+        {
+          "role": "user",
+          "content": "What topics should I prepare for a backend developer interview?"
+        }
+      ],
+      "tools": [
+        "get_current_datetime",
+        "rename_conversation",
+        "list_context_sources",
+        "get_context_source",
+        "create_quiz",
+        "request_cv_access",
+        "request_source_access",
+        "search_dou_vacancies",
+        "search_vacancy_materials"
+      ],
+      "retrieval": {
+        "status": "not_found",
+        "collectionSize": 0,
+        "fragments": []
+      }
+    }
+  ],
+  "otherRequests": [],
+  "replyText": "To prepare for a backend developer interview, it's important to focus on a range of topics that are commonly relevant for this role. Based on typical backend developer job requirements, here are some key areas you should consider:\n\n1. **Programming Languages and Frameworks**: Proficiency in languages like Python, Java, C#, or JavaScript, and frameworks such as Django, Spring, Express, or Flask.\n2. **Database Management**: Understanding of SQL and NoSQL databases, and experience with database design and optimization.\n3. **API Design and RESTful Services**: Knowledge of how to design and implement RESTful APIs, including understanding of HTTP methods and status codes.\n4. **Web Security**: Familiarity with common security threats and best practices, such as SQL injection, cross-site scripting (XSS), and cross-site request forgery (CSRF).\n5. **Version Control Systems**: Experience with tools like Git and GitHub.\n6. **Testing and Debugging**: Understanding of unit testing, integration testing, and debugging techniques.\n7. **System Design and Scalability**: Ability to design scalable and efficient systems, including understanding of caching, load balancing, and microservices.\n8. **Cloud Services**: Familiarity with cloud platforms like AWS, Azure, or Google Cloud, and their services.\n9. **DevOps and CI/CD**: Knowledge of continuous integration and continuous deployment (CI/CD) practices.\n10. **Problem Solving and Algorithms**: Ability to solve complex problems and write efficient algorithms.\n\nTo get a more tailored practice plan, we can create a quiz based on these topics. Would you like to proceed with that?",
+  "finalState": {
+    "conversationTitle": "New Chat",
+    "quizzes": [],
+    "shareProfile": false,
+    "attachedSourceIds": []
+  }
+}
