@@ -5,6 +5,7 @@ import { Conversation, Message } from "@/lib/types";
 import { conversationStorage } from "@/lib/storage";
 import { sourceStore } from "@/lib/context/sourceStore";
 import { quizStore } from "@/lib/quiz/quizStore";
+import { clearAllLocalData } from "@/lib/clearAllData";
 
 export function useConversations() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -61,10 +62,9 @@ export function useConversations() {
   }, [activeConversationId]);
 
   const clearAllConversations = useCallback(() => {
-    conversationStorage.clearAll();
-    // Context materials go too; the CV profile has its own "Delete profile" button.
-    sourceStore.clearAll();
-    quizStore.clearAll();
+    // Conversations, Context materials, quizzes and saved vacancies; the CV profile
+    // has its own "Delete profile" button.
+    clearAllLocalData();
     setConversations([]);
     setActiveConversationId(null);
   }, []);
