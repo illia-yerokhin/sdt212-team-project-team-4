@@ -1,5 +1,7 @@
 # basic-chat: specification
 
+> Status: re-planned. Split into `chat-ui` and `agent`; see `tasks.md` for where each task went.
+
 ## User goal
 
 A job seeker opens the web app, enters their own OpenRouter API key once, and chats with an AI career assistant about their job search: a vacancy, a CV, interview preparation. The conversation can be continued, and after a page reload the conversations are still there because they are stored in the browser.

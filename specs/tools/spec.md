@@ -1,6 +1,6 @@
 # tools: specification
 
-> Status: placeholder. This holds only the smallest slice that later job-search tools build on. The owner refines it before work starts. Proposed owner: MCP module (to be confirmed).
+> Status: re-planned. The vacancy store and tools were delivered by [DOU search and local RAG](../dou-rag/spec.md); see `tasks.md` for the mapping and the one difference from AC-3.
 
 ## User goal
 

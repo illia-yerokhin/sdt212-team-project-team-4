@@ -1,6 +1,6 @@
 # tools: technical plan
 
-> Status: placeholder. To be refined before work starts.
+> Status: re-planned. Superseded by [DOU search and local RAG](../dou-rag/plan.md).
 
 ## Choices
 

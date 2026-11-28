@@ -1,6 +1,8 @@
 # DOU RAG: implementation tasks
 
-Owner: Andrii Moroz. Replaces the earlier saved-material-only task proposal in specs/rag/tasks.md.
+> Status: all tasks done (Andrii Moroz, `1857f5d`, PR #12). Results per criterion: [checklist.md](checklist.md).
+
+Owner: Andrii Moroz. Replaces the earlier saved-vacancy-only proposal in `specs/rag/tasks.md`.
 
 - [x] D1: bounded RSS download and source parsing; serves AC 1–2. Checks: tests/dou.test.ts.
 - [x] D2: validated local snapshots, upsert/delete and live index; serves AC 3. Checks: tests/vacancyRag.test.ts.

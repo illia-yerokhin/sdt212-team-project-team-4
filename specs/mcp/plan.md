@@ -1,6 +1,6 @@
 # mcp: technical plan
 
-> Status: placeholder. To be refined before work starts.
+> Status: implemented as planned (PRs #4 to #7). Results: [checklist.md](checklist.md).
 
 ## Choices
 

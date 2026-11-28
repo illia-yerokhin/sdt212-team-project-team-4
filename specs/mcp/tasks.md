@@ -1,6 +1,6 @@
 # mcp: tasks
 
-> Status: placeholder. Task IDs are provisional.
+> Status: all tasks done (Kyrylo Kolomiiets, PRs #4 to #7). The live-model part of the T4 check moves to the Milestone 2 eval suite `evals/task/`.
 
 ### T1: Demo MCP server
 
@@ -10,6 +10,7 @@
 - After: none
 - Files in scope: `app/api/mcp/route.ts`
 - Check: an MCP inspector or a `curl` request lists one tool, `list_interview_topics`, and calling it with a role returns a list.
+- Status: done. `curl` on 2026-11-28 against `/api/mcp`: `tools/list` returns `list_interview_topics` (`readOnlyHint: true`) and calling it with `backend developer` returns the fixed topic list. The server also lists `fetch_job_posting`, added later by `job-context` T9a; the allowlist keeps it away from the agent. See `checklist.md` AC-1.
 
 ### T2: Allowlist configuration
 
@@ -19,6 +20,7 @@
 - After: none
 - Files in scope: `src/lib/mcp/config.ts`
 - Check: reading the file shows one allowed server and one tool marked `read`; the default for any other tool is approval.
+- Status: done. `src/lib/mcp/config.ts` allows one server with one tool marked `read`; `getMcpToolRisk` returns `write` (approval) for anything else. See `checklist.md` AC-2, AC-3.
 
 ### T3: MCP client adapter
 
@@ -28,6 +30,7 @@
 - After: T1, T2
 - Files in scope: `src/lib/mcp/client.ts`, `tests/mcpClient.test.ts`
 - Check: `npm test` passes: the demo tool is returned with `source: mcp` and risk `read`; a server outside the allowlist is refused; a name clash with an existing tool is rejected; no key or history is sent in the request.
+- Status: done. `tests/mcpClient.test.ts` (13 tests: `source: mcp` and `read` risk, unknown server refused, non-HTTP URL refused, name clash rejected, only tool arguments sent) passes. See `checklist.md` AC-2, AC-3, AC-5.
 
 ### T4: Connect to the chat loop and verify
 
@@ -37,6 +40,7 @@
 - After: T3
 - Files in scope: `app/api/chat/route.ts` (agree the edit with the `agent` owner), `specs/mcp/checklist.md`
 - Check: asking for interview topics for a role makes the agent call `list_interview_topics` and use the result; the call is visible in the chat; results recorded in the checklist.
+- Status: done (code), re-planned (live model). `/api/chat` merges discovered MCP tools into the tool set (`tests/chatRoute.test.ts`); results recorded in `checklist.md`. The live check that a model calls `list_interview_topics` moves to `evals/task/` (Milestone 2).
 
 ## Layers
 

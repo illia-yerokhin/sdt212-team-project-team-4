@@ -51,15 +51,19 @@
 
 One folder per feature in `specs/`, each with `spec.md`, `plan.md` and `tasks.md`.
 
-| Folder | Feature | Primary Owner | State |
-| --- | --- | --- | --- |
-| specs/chat-ui | chat-ui | Illia Yerokhin | done |
-| specs/agent, specs/basic-chat | agent | Illia Yerokhin | done |
-| specs/local-cv-creator | local-cv-creator | Illia Yerokhin | done |
-| specs/mcp | mcp-tools | Kyrylo Kolomiiets | done |
-| specs/rag, specs/dou-rag | DOU vacancy import and local RAG | Andrii Moroz | implemented |
-| specs/skills | CV comparison and interview preparation | Andrii Moroz | implemented |
-| specs/guardrails | guardrail | Artem Ankudinov | done |
-| specs/job-context | job-context (posting, CV, files, links as untrusted context) | Illia Yerokhin | done (agent access to `fetch_job_posting` waits for server-run approval) |
-| specs/quiz | quiz (position quiz, open-ended answers, model evaluation) | Illia Yerokhin | done |
-| tests | tests | every member in their own modules | done |
+| Folder | Feature | Primary Owner | Co-authors | Reviewed by | State |
+| --- | --- | --- | --- | --- | --- |
+| specs/chat-ui | chat-ui | Illia Yerokhin | Artem Ankudinov, Andrii Moroz | Illia Yerokhin (PRs #1 to #3, 2026-11-09) | done |
+| specs/agent | agent | Illia Yerokhin | Kyrylo Kolomiiets, Artem Ankudinov, Andrii Moroz | Illia Yerokhin (PRs #1 to #3, 2026-11-09) | done |
+| specs/basic-chat | first draft, split into chat-ui and agent | Illia Yerokhin | — | — | re-planned |
+| specs/local-cv-creator | local-cv-creator | Illia Yerokhin | Artem Ankudinov | Illia Yerokhin (PRs #1 to #3, 2026-11-09) | done |
+| specs/mcp | mcp-tools | Kyrylo Kolomiiets | Illia Yerokhin | Kyrylo Kolomiiets (PRs #4 to #7, 2026-11-15) | done; live-model check moves to `evals/task/` |
+| specs/dou-rag | DOU vacancy import and local RAG | Andrii Moroz | — | Andrii Moroz (PR #12, 2026-11-15) | done |
+| specs/rag, specs/tools | original RAG and vacancy-tools proposals | Andrii Moroz | — | — | re-planned into `dou-rag` |
+| specs/skills | career skills: CV comparison and interview preparation | Andrii Moroz | — | Andrii Moroz (PR #12, 2026-11-15) | done |
+| specs/guardrails | guardrails | Artem Ankudinov | — | Artem Ankudinov (PR #8, 2026-11-15) | done |
+| specs/job-context | job-context (posting, CV, files, links as untrusted context) | Illia Yerokhin | — | Illia Yerokhin (PRs #9 and #11, 2026-11-15) | done; T1 manual 375 px/keyboard pass open; T9b and T10 re-planned; T12 model runs move to `evals/security/` |
+| specs/quiz | quiz (position quiz, open-ended answers, model evaluation) | Illia Yerokhin | — | Illia Yerokhin (PRs #9 and #11, 2026-11-15) | done; T1 manual 375 px/keyboard pass open; T10 model runs move to `evals/` |
+| tests | tests | every member in their own modules | — | — | done |
+
+Co-authors are listed only where another member's code or checks are part of the feature (from the git history). Each `checklist.md` ends with an "Authors and review" section.

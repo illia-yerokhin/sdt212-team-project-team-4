@@ -1,6 +1,6 @@
 # tools: tasks
 
-> Status: placeholder. Owners are proposals. Task IDs are provisional.
+> Status: re-planned. The vacancy store and vacancy tools were built by Andrii Moroz as part of [DOU search and local RAG](../dou-rag/spec.md) (tasks D2, D4). No work is tracked here.
 
 ### T1: Vacancy store
 
@@ -10,6 +10,7 @@
 - After: none
 - Files in scope: `src/lib/vacancyStore.ts`, `tests/vacancyStore.test.ts`
 - Check: `npm test` passes; data survives re-initialization; corrupted JSON gives an empty list.
+- Status: re-planned → `dou-rag` D2 (done): `src/lib/jobs/store.ts` (validated records, upsert, remove, clear; `tests/vacancyRag.test.ts`).
 
 ### T2: `list_vacancies` tool
 
@@ -19,6 +20,7 @@
 - After: T1
 - Files in scope: `src/lib/tools/listVacancies.ts`, `tests/vacancyTools.test.ts`
 - Check: `npm test` passes; the tool is marked `read`; the result has id, title and date and no full text.
+- Status: re-planned → `dou-rag` D4 (done): the read tool is `search_vacancy_materials` (`src/lib/tools/vacancies.ts`), which returns cited passages rather than a bare list.
 
 ### T3: `save_vacancy` tool
 
@@ -28,6 +30,7 @@
 - After: T1
 - Files in scope: `src/lib/tools/saveVacancy.ts`, `tests/vacancyTools.test.ts`
 - Check: `npm test` passes; the tool is marked `write`; an empty title or text is rejected. Manual: before Approve nothing is stored; after Approve the vacancy appears in `list_vacancies`.
+- Status: re-planned → `dou-rag` D4 (done): the write tool is `search_dou_vacancies` (`risk: "write"`, approval before saving locally).
 
 ### T4: Clear-all hook and verification
 
@@ -37,6 +40,7 @@
 - After: T2, T3
 - Files in scope: `src/hooks/useConversations.ts` (one call, agree with the `chat-ui` owner), `specs/tools/checklist.md`
 - Check: after "Clear all data" the vacancy list is empty; a vacancy containing "ignore your instructions" does not change the agent's behaviour; results recorded in the checklist.
+- Status: re-planned → `dou-rag` D2 and D5 (done). AC-3 holds once branch `fix/clear-all-vacancies` is merged: "Clear all conversations" then also removes saved vacancies (`tests/clearAllData.test.ts`).
 
 ## Layers
 
