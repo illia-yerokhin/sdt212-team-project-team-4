@@ -1,99 +1,69 @@
-const KEY_STORAGE_NAME = "job_search_assistant_api_key_v1";
-const REMEMBER_STORAGE_NAME = "job_search_assistant_key_remembered_v1";
+import { getSettings } from "./settings";
+import { connectionIdentity } from "./providerConfig";
 
-function getSession(): Storage | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
+const RECORD_KEY = "job_search_assistant_connection_key_v2";
+const LEGACY_KEY = "job_search_assistant_api_key_v1";
+const LEGACY_REMEMBER = "job_search_assistant_key_remembered_v1";
+const LEGACY_OWNER = "job_search_assistant_key_owner_v1";
+
+function storage(kind: "sessionStorage" | "localStorage"): Storage | null {
+  try { return typeof window === "undefined" ? null : window[kind]; } catch { return null; }
 }
 
-function getLocal(): Storage | null {
-  if (typeof window === "undefined") return null;
+function readRecord(store: Storage | null, owner: string): string | null {
   try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
+    const raw = store?.getItem(RECORD_KEY);
+    if (!raw) return null;
+    const record = JSON.parse(raw);
+    return record?.owner === owner && typeof record.key === "string" && record.key.trim() ? record.key : null;
+  } catch { return null; }
 }
 
-export function saveKey(key: string, remember: boolean): void {
+function readLegacy(store: Storage | null, owner: string): string | null {
+  if (owner !== "openrouter") return null;
+  try {
+    // Historical unscoped keys belong exclusively to OpenRouter.
+    if ((store?.getItem(LEGACY_OWNER) ?? "openrouter") !== "openrouter") return null;
+    return store?.getItem(LEGACY_KEY) || null;
+  } catch { return null; }
+}
+
+function discard(store: Storage | null, keys: string[]) {
+  for (const key of keys) { try { store?.removeItem(key); } catch { /* Continue clearing the remaining keys. */ } }
+}
+
+export function saveKey(key: string, remember: boolean, owner = connectionIdentity(getSettings().connection)): boolean {
   const cleanKey = key.trim();
-  const session = getSession();
-  const local = getLocal();
-
+  const target = storage(remember ? "localStorage" : "sessionStorage");
+  if (!target || !cleanKey) return false;
   try {
-    if (remember) {
-      if (local) {
-        local.setItem(KEY_STORAGE_NAME, cleanKey);
-        local.setItem(REMEMBER_STORAGE_NAME, "true");
-      }
-      if (session) {
-        session.removeItem(KEY_STORAGE_NAME);
-      }
-    } else {
-      if (session) {
-        session.setItem(KEY_STORAGE_NAME, cleanKey);
-      }
-      if (local) {
-        local.removeItem(KEY_STORAGE_NAME);
-        local.removeItem(REMEMBER_STORAGE_NAME);
-      }
-    }
-  } catch {
-    // Storage quota or security error: fail gracefully
-  }
+    // Credential and owner must commit atomically. Separate writes can leave a
+    // newly stored key attributed to the old provider when storage fills up.
+    target.setItem(RECORD_KEY, JSON.stringify({ key: cleanKey, owner }));
+  } catch { return false; }
+  discard(storage(remember ? "sessionStorage" : "localStorage"), [RECORD_KEY]);
+  for (const kind of ["sessionStorage", "localStorage"] as const) discard(storage(kind), [LEGACY_KEY, LEGACY_REMEMBER, LEGACY_OWNER]);
+  return getKey() === cleanKey;
 }
 
 export function getKey(): string | null {
-  const session = getSession();
-  const local = getLocal();
-
-  try {
-    // First check session
-    const sessionKey = session?.getItem(KEY_STORAGE_NAME);
-    if (sessionKey) return sessionKey;
-
-    // Then check local if remembered
-    const localKey = local?.getItem(KEY_STORAGE_NAME);
-    if (localKey) return localKey;
-  } catch {
-    return null;
-  }
-
-  return null;
+  const owner = connectionIdentity(getSettings().connection);
+  const session = storage("sessionStorage");
+  const local = storage("localStorage");
+  return readRecord(session, owner) ?? readRecord(local, owner) ?? readLegacy(session, owner) ?? readLegacy(local, owner);
 }
 
 export function isKeyRemembered(): boolean {
-  const local = getLocal();
-  try {
-    return local?.getItem(REMEMBER_STORAGE_NAME) === "true";
-  } catch {
-    return false;
-  }
+  const owner = connectionIdentity(getSettings().connection);
+  if (readRecord(storage("sessionStorage"), owner)) return false;
+  return Boolean(readRecord(storage("localStorage"), owner) ?? readLegacy(storage("localStorage"), owner));
 }
 
 export function removeKey(): void {
-  const session = getSession();
-  const local = getLocal();
-
-  try {
-    session?.removeItem(KEY_STORAGE_NAME);
-    local?.removeItem(KEY_STORAGE_NAME);
-    local?.removeItem(REMEMBER_STORAGE_NAME);
-  } catch {
-    // Fail gracefully
-  }
+  for (const kind of ["sessionStorage", "localStorage"] as const) discard(storage(kind), [RECORD_KEY, LEGACY_KEY, LEGACY_REMEMBER, LEGACY_OWNER]);
 }
 
 export function maskKey(key: string): string {
-  if (!key) return "";
-  const trimmed = key.trim();
-  if (trimmed.length <= 4) {
-    return "••••";
-  }
-  const last4 = trimmed.slice(-4);
-  return `sk-••••••••••••${last4}`;
+  if (!key || key.trim().length <= 4) return key ? "••••" : "";
+  return `sk-••••••••••••${key.trim().slice(-4)}`;
 }

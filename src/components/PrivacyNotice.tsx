@@ -34,7 +34,7 @@ export function PrivacyNotice() {
         </div>
 
         <p className="mt-1 text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
-          Conversations are stored only locally in your browser. Our server is a stateless proxy that forwards your key directly to OpenRouter without storing or logging it.
+          Conversations are stored only locally in your browser. Our server forwards AI requests and your key to your selected API provider without storing them.
         </p>
 
         {isExpanded && (
@@ -46,7 +46,7 @@ export function PrivacyNotice() {
               • <strong>Career skills:</strong> Starting a skill sends its selected vacancy snapshot and, when enabled, visible professional CV evidence to your AI provider. Contact fields and private CV fields/sections are omitted. Preview the inputs in the skill controls before sending.
             </div>
             <div>
-              • <strong>Stateless proxy:</strong> Message text and your OpenRouter API key pass in memory to OpenRouter for single requests and are never written to any database or log files.
+              • <strong>Stateless proxy:</strong> Message text and your API key pass in memory to the selected provider for individual requests and are never written to a database. Choose the destination in Settings before connecting its key.
             </div>
             <div>
               • <strong>Shared computers:</strong> Do not use the app with your key on shared or public computers, as browser storage could be accessible to other users.

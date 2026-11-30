@@ -4,6 +4,7 @@ import { MAX_TOOL_STEPS } from "./agentLimits";
 import { ContextBlockSchema } from "./context/schema";
 import { CareerTaskSchema } from "./skills/context";
 import { RetrievalSchema } from "./rag/context";
+import { ProviderConnectionSchema } from "./providerConfig";
 
 /**
  * Shape of the /api/chat body. The client can no longer send `system` messages:
@@ -56,6 +57,7 @@ export const ChatRequestSchema = z.object({
   contextSources: ContextBlockSchema.optional(),
   careerTask: CareerTaskSchema.optional(),
   retrieval: RetrievalSchema.optional(),
+  connection: ProviderConnectionSchema.optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 

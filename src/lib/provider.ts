@@ -1,4 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
+import type { ProviderConnection } from "./providerConfig";
+import { createProviderFetch } from "./providerTransport";
+export { validateKeyFormat } from "./providerConfig";
 
 export function getOpenRouterProvider(apiKey: string) {
   if (!apiKey || typeof apiKey !== "string") {
@@ -14,17 +17,13 @@ export function getOpenRouterProvider(apiKey: string) {
   });
 }
 
-export function validateKeyFormat(key: string): { valid: boolean; warning?: string } {
-  const trimmed = key.trim();
-  if (!trimmed) {
-    return { valid: false };
-  }
-  // OpenRouter keys typically start with "sk-or-"
-  if (!trimmed.startsWith("sk-or-")) {
-    return {
-      valid: true,
-      warning: "OpenRouter keys usually begin with 'sk-or-'. Please ensure you copied the key from openrouter.ai/keys.",
-    };
-  }
-  return { valid: true };
+export function getCustomProvider(apiKey: string, connection: Extract<ProviderConnection, { kind: "custom" }>) {
+  if (!apiKey?.trim()) throw new Error("Missing API key.");
+  return createOpenAI({
+    name: "custom",
+    baseURL: connection.baseUrl,
+    apiKey: apiKey.trim(),
+    compatibility: "compatible",
+    fetch: createProviderFetch(connection.baseUrl),
+  });
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ProviderConnectionSchema } from "../providerConfig";
 
 export const MIN_QUIZ_QUESTIONS = 3;
 export const MAX_QUIZ_QUESTIONS = 10;
@@ -122,6 +123,7 @@ export const AnswerPairSchema = z.object({
 export type AnswerPair = z.infer<typeof AnswerPairSchema>;
 
 export const EvaluationRequestSchema = z.object({
+  connection: ProviderConnectionSchema.optional(),
   model: z.string().min(1).max(200).optional(),
   quiz: z.object({
     title: z.string().min(1).max(120),

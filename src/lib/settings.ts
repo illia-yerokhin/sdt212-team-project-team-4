@@ -1,3 +1,7 @@
+import { DEFAULT_CONNECTION, ProviderConnectionSchema, type ProviderConnection } from "./providerConfig";
+
+export const SETTINGS_CHANGED_EVENT = "job-search-settings-changed";
+
 export interface ModelOption {
   id: string;
   name: string;
@@ -55,12 +59,14 @@ export interface AppSettings {
   selectedModel: string;
   rememberKey: boolean;
   theme?: "light" | "dark";
+  connection: ProviderConnection;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   selectedModel: "google/gemma-4-31b-it:free",
   rememberKey: false,
   theme: "light",
+  connection: DEFAULT_CONNECTION,
 };
 
 const SETTINGS_KEY = "job_search_assistant_settings_v1";
@@ -85,19 +91,21 @@ export function getSettings(): AppSettings {
     if (typeof parsed !== "object" || parsed === null) {
       return { ...DEFAULT_SETTINGS };
     }
+    const connection = ProviderConnectionSchema.safeParse(parsed.connection ?? DEFAULT_CONNECTION);
     return {
       selectedModel: typeof parsed.selectedModel === "string" ? parsed.selectedModel : DEFAULT_SETTINGS.selectedModel,
       rememberKey: Boolean(parsed.rememberKey),
       theme: parsed.theme === "dark" ? "dark" : "light",
+      connection: connection.success ? connection.data : DEFAULT_CONNECTION,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
 }
 
-export function saveSettings(settings: Partial<AppSettings>): void {
+export function saveSettings(settings: Partial<AppSettings>): boolean {
   const local = getLocal();
-  if (!local) return;
+  if (!local) return false;
 
   try {
     const current = getSettings();
@@ -106,12 +114,15 @@ export function saveSettings(settings: Partial<AppSettings>): void {
       ...settings,
     };
     local.setItem(SETTINGS_KEY, JSON.stringify(updated));
+    if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event(SETTINGS_CHANGED_EVENT));
+    return true;
   } catch {
-    // Fail gracefully
+    return false;
   }
 }
 
-export function isModelToolCapable(modelId: string): boolean {
+export function isModelToolCapable(modelId: string, connection: ProviderConnection = DEFAULT_CONNECTION): boolean {
+  if (connection.kind === "custom") return connection.supportsTools;
   const found = DEFAULT_MODELS.find((m) => m.id === modelId);
   if (!found) {
     // Custom model ID: tools unknown / not guaranteed

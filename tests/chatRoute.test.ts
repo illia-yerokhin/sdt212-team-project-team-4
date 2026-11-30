@@ -24,6 +24,7 @@ vi.mock("ai", async (importOriginal) => ({
 
 vi.mock("@/lib/provider", () => ({
   getOpenRouterProvider: vi.fn(() => vi.fn(() => ({ model: "mock-model" }))),
+  getCustomProvider: vi.fn(() => ({ chat: vi.fn((model) => ({ model, provider: "custom" })) })),
 }));
 
 vi.mock("@/lib/settings", () => ({
@@ -46,6 +47,7 @@ import { searchVacancies } from "../src/lib/rag/search";
 import { vacancy } from "./jobsFixture";
 import { careerTask } from "./careerFixture";
 import { getSkill } from "../src/lib/skills/catalog";
+import { getCustomProvider, getOpenRouterProvider } from "../src/lib/provider";
 
 const mcpInputSchema = {
   type: "object",
@@ -109,6 +111,18 @@ describe("/api/chat MCP integration", () => {
     expect(configuredTool.parameters).toEqual(mcpInputSchema);
     expect(configuredTool.execute).toBeTypeOf("function");
     expect(mockState.streamOptions.maxSteps).toBe(1);
+  });
+
+  it("routes manual connections to Chat Completions and uses their tool capability", async () => {
+    vi.mocked(isModelToolCapable).mockReturnValue(false);
+    const connection = { kind: "custom", baseUrl: "https://api.provider.com/v1", supportsTools: false };
+    const response = await postChat([], { connection, model: "custom-model" });
+    expect(response.status).toBe(200);
+    expect(getCustomProvider).toHaveBeenCalledWith("test-openrouter-key", connection);
+    expect(getOpenRouterProvider).not.toHaveBeenCalled();
+    expect(isModelToolCapable).toHaveBeenCalledWith("custom-model", connection);
+    expect(mockState.streamOptions.model).toEqual({ model: "custom-model", provider: "custom" });
+    expect(mockState.streamOptions.tools).toBeUndefined();
   });
 
   it("executes the MCP adapter with only tool arguments", async () => {

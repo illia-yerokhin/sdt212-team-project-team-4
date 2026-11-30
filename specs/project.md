@@ -20,13 +20,13 @@
   - Web client: chat UI with a context panel, quiz forms and selected career skills; CV builder at `/cv`; automatic DOU import and local retrieval at `/jobs`.
   - Server API routes, all stateless:
     - `/api/chat`: proxy to the LLM. It forwards the user's own API key for a single request and never stores or logs it. It validates the request body, adds attached materials as one delimited data block, and adds allowlisted MCP tools for tool-capable models.
-    - `/api/key-check`: verifies a key against OpenRouter.
+    - `/api/key-check`: checks OpenRouter key metadata or a configured compatible API's model-list endpoint.
     - `/api/quiz/evaluate`: grades submitted quiz answers with the user's key.
     - `/api/context/fetch-link`: fetches one page from the job-site allowlist for the "Add link" flow. No key involved.
     - `/api/mcp`: the in-app MCP server.
     - `/api/jobs/dou`: bounded import from DOU's official public RSS feed; no AI key or CV is forwarded.
   - Local storage: conversations, CV profile, context materials and quizzes with results, all in the user's browser.
-  - LLM provider: OpenRouter, used with each user's own API key (bring your own key). The team holds no LLM key.
+  - LLM provider: OpenRouter by default, or a manually configured public HTTPS OpenAI-compatible API and model. Each user supplies a key scoped to that destination (bring your own key). The team holds no LLM key.
   - MCP servers and Agent Skills: the tools the agent selects and calls.
     - Server-run tools come from the in-app MCP server, filtered by an allowlist with a risk level per tool. Only `read` tools run in chat until server-run tools have an approval flow.
     - Browser-run tools: context tools, quiz creation, and demo tools.
@@ -61,6 +61,7 @@ One folder per feature in `specs/`, each with `spec.md`, `plan.md` and `tasks.md
 | specs/dou-rag | DOU vacancy import and local RAG | Andrii Moroz | — | Andrii Moroz, with AI assistance (PR #12, 2026-11-15) | done |
 | specs/rag, specs/tools | original RAG and vacancy-tools proposals | Andrii Moroz | — | — | re-planned into `dou-rag` |
 | specs/skills | career skills: CV comparison and interview preparation | Andrii Moroz | — | Andrii Moroz, with AI assistance (PR #12, 2026-11-15) | done |
+| specs/api-providers | manual API Base URL and model, with OpenRouter default | Andrii Moroz | — | Automated tests and browser checks with Codex; human review pending | implemented; real-account generation not checked |
 | specs/guardrails | guardrails | Artem Ankudinov | — | Artem Ankudinov, with AI assistance (PR #8, 2026-11-15) | done |
 | specs/job-context | job-context (posting, CV, files, links as untrusted context) | Illia Yerokhin | — | Illia Yerokhin, with AI assistance (PRs #9 and #11, 2026-11-15) | done; T9b and T10 re-planned; T12 model runs in `evals/security/` |
 | specs/quiz | quiz (position quiz, open-ended answers, model evaluation) | Illia Yerokhin | — | Illia Yerokhin, with AI assistance (PRs #9 and #11, 2026-11-15) | done; T10 model runs not done (open) |

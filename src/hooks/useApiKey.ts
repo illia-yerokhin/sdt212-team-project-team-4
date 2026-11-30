@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getKey, saveKey, removeKey as removeKeyFromStore, isKeyRemembered, maskKey } from "@/lib/keyStore";
-import { validateKeyFormat } from "@/lib/provider";
+import { validateKeyFormat, connectionIdentity } from "@/lib/providerConfig";
+import { getSettings, SETTINGS_CHANGED_EVENT } from "@/lib/settings";
 import { ChatError } from "@/lib/types";
 
 export function useApiKey() {
@@ -13,10 +14,16 @@ export function useApiKey() {
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
-    const key = getKey();
-    setApiKey(key);
-    setIsRemembered(isKeyRemembered());
-    setIsInitialized(true);
+    const refresh = () => {
+      setApiKey(getKey());
+      setIsRemembered(isKeyRemembered());
+      setTestError(null);
+      setIsInitialized(true);
+    };
+    refresh();
+    window.addEventListener(SETTINGS_CHANGED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => { window.removeEventListener(SETTINGS_CHANGED_EVENT, refresh); window.removeEventListener("storage", refresh); };
   }, []);
 
   const testAndSaveKey = useCallback(
@@ -28,18 +35,22 @@ export function useApiKey() {
 
       setIsTesting(true);
       setTestError(null);
+      const settings = getSettings();
+      const owner = connectionIdentity(settings.connection);
 
       try {
         const res = await fetch("/api/key-check", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${cleanKey}`,
+            "Content-Type": "application/json",
           },
+          body: JSON.stringify({ connection: settings.connection, model: settings.selectedModel }),
         });
 
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          const errMsg = data.message || "Failed to validate API key with OpenRouter.";
+          const errMsg = data.message || data.error || "Failed to verify the API connection.";
           setTestError({
             kind: data.kind || "invalid_key",
             message: errMsg,
@@ -48,8 +59,17 @@ export function useApiKey() {
           return { success: false, error: errMsg };
         }
 
-        // Key is valid! Save it
-        saveKey(cleanKey, remember);
+        // The endpoint check succeeded; model-generation permissions can differ.
+        if (connectionIdentity(getSettings().connection) !== owner) {
+          const error = "Connection settings changed during verification. Test the key again.";
+          setTestError({ kind: "validation_error", message: error });
+          return { success: false, error };
+        }
+        if (!saveKey(cleanKey, remember, owner)) {
+          const error = "The key could not be saved in browser storage.";
+          setTestError({ kind: "validation_error", message: error });
+          return { success: false, error };
+        }
         setApiKey(cleanKey);
         setIsRemembered(remember);
         return { success: true };

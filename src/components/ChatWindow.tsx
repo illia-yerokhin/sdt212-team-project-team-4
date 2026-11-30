@@ -8,6 +8,7 @@ import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
 import { ErrorBanner } from "./ErrorBanner";
 import { mapProviderError } from "@/lib/errors";
+import { getSettings } from "@/lib/settings";
 import { useContextLibrary } from "@/hooks/useContextLibrary";
 import { ContextPanel } from "./context/ContextPanel";
 import { AttachedChips } from "./context/AttachedChips";
@@ -248,7 +249,7 @@ export function ChatWindow({
       }
     } catch (err: any) {
       if (err.name !== "AbortError") {
-        const mapped = mapProviderError(err);
+        const mapped = mapProviderError(err, undefined, getSettings().connection.kind === "custom");
         setCurrentError(mapped);
       }
     } finally {

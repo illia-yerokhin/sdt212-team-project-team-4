@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { streamText, tool, jsonSchema, type CoreMessage } from "ai";
-import { getOpenRouterProvider } from "@/lib/provider";
+import { getOpenRouterProvider, getCustomProvider } from "@/lib/provider";
+import { DEFAULT_CONNECTION } from "@/lib/providerConfig";
+import { ProviderConnectionError } from "@/lib/providerTransport";
 import { buildSystemPrompt } from "@/lib/systemPrompt";
 import { MAX_BODY_BYTES } from "@/lib/agentLimits";
 import { ChatRequestSchema, lastUserMessageError, MAX_REQUEST_MESSAGES } from "@/lib/chatRequest";
@@ -15,6 +17,7 @@ import { discoverMcpTools } from "@/lib/mcp/client";
 
 export async function POST(req: NextRequest) {
   let userKey = "";
+  let custom = false;
   try {
     // 1. Authorization check
     const authHeader = req.headers.get("authorization");
@@ -78,7 +81,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error }, { status: 400 });
     }
 
-    const { messages, model = "google/gemma-4-31b-it:free", tools: rawTools, contextSources, careerTask, retrieval } = parsedBody.data;
+    const { messages, model = "google/gemma-4-31b-it:free", tools: rawTools, contextSources, careerTask, retrieval, connection = DEFAULT_CONNECTION } = parsedBody.data;
+    custom = connection.kind === "custom";
+    if (custom && !parsedBody.data.model?.trim()) return NextResponse.json({ ok: false, error: "Enter a model ID for the custom API." }, { status: 400 });
 
     // Validate the newest user-typed message against the composer limit
     const lastUserError = lastUserMessageError(messages);
@@ -104,11 +109,12 @@ export async function POST(req: NextRequest) {
     const modelMessages = [...referencePrefix, ...contextPrefix, ...(messages as CoreMessage[])];
 
     // 3. Prepare provider
-    const provider = getOpenRouterProvider(userKey);
-    const modelInstance = provider(model);
+    const modelInstance = connection.kind === "custom"
+      ? getCustomProvider(userKey, connection).chat(model)
+      : getOpenRouterProvider(userKey)(model);
 
     // 4. Configure local browser tools and allowlisted MCP tools for capable models.
-    const toolCapable = isModelToolCapable(model);
+    const toolCapable = isModelToolCapable(model, connection);
     let configuredTools: Record<string, any> | undefined = undefined;
 
     if (toolCapable) {
@@ -177,19 +183,21 @@ export async function POST(req: NextRequest) {
       onError: ({ error }) => {
         const diagnostics = getProviderErrorDiagnostics(error, userKey);
         if (diagnostics) {
-          console.error("OpenRouter stream error:", careerTask ? { errorClass: diagnostics.errorClass, statusCode: diagnostics.statusCode, requestId: diagnostics.requestId } : diagnostics);
+          console.error("Model stream error:", careerTask || custom ? { errorClass: diagnostics.errorClass, statusCode: diagnostics.statusCode, requestId: diagnostics.requestId } : diagnostics);
         }
       },
     });
 
     return result.toDataStreamResponse({
       getErrorMessage: (err) => {
+        if (custom) return err instanceof ProviderConnectionError ? err.message : mapProviderError(err, userKey, true).message;
         const rawMsg = err instanceof Error ? err.message : String(err);
         return userKey ? rawMsg.split(userKey).join("[REDACTED]") : rawMsg;
       },
     });
   } catch (error: any) {
-    const mapped = mapProviderError(error, userKey);
+    const mapped = mapProviderError(error, userKey, custom);
+    if (error instanceof ProviderConnectionError) mapped.message = error.message;
     const status = typeof error?.statusCode === "number" ? error.statusCode : 500;
     return NextResponse.json(
       {
