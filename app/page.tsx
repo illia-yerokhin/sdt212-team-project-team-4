@@ -153,6 +153,7 @@ export default function Home() {
               onSaveKey={testAndSaveKey}
               isTesting={isTesting}
               testError={testError}
+              onConfigure={() => setIsSettingsOpen(true)}
             />
           </div>
         )}

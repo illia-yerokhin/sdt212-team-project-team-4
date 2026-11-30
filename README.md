@@ -15,9 +15,9 @@ An AI-powered career assistant web application that helps job seekers understand
    - Accessible confirmation dialogs for deleting a conversation and wiping all data, plus a privacy notice.
 
 2. **`agent` & `basic-chat`**:
-   - Connection to OpenRouter with Bring-Your-Own-Key (BYOK).
+   - OpenRouter or a manually configured OpenAI-compatible API with Bring-Your-Own-Key (BYOK).
    - Stateless server routes that forward the key per request and never store, log or leak it. Request bodies are validated with zod, and clients cannot send `system` messages.
-   - Onboarding key gate with validation against OpenRouter, and session or "Remember on this device" persistence.
+   - Provider-aware connection checks, manual API Base URL and model, and session or "Remember on this device" key persistence. Keys are bound to their provider endpoint.
    - Model selector: free tool-capable models (`google/gemma-4-31b-it:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `nvidia/nemotron-3.5-super-vl:free`, `liquid/lfm-3-1.7b:free`), paid models (`openai/gpt-4o-mini`, `anthropic/claude-3.5-haiku`), and custom model IDs.
    - Tool registry with typed schemas, `read`/`write` risk levels, an approval card for every `write` tool, and a cap of `MAX_TOOL_STEPS = 5` steps per reply.
    - Per-request system prompt that describes only the tools actually available, so models without tools never print imitation tool calls.
@@ -51,7 +51,7 @@ An AI-powered career assistant web application that helps job seekers understand
 
 - **Node.js**: v20.19.0 or later (Node.js 22/24 recommended)
 - **npm**: v9+
-- An [OpenRouter](https://openrouter.ai/) account with an API key (free models are available)
+- An [OpenRouter](https://openrouter.ai/) account, or an API key and exact model ID for a compatible public HTTPS API
 
 ## Quick Start (Running Locally)
 
@@ -84,9 +84,10 @@ An AI-powered career assistant web application that helps job seekers understand
    ```
    Open [http://localhost:3000](http://localhost:3000) in your browser. Restart the server after changing `.env.local`.
 
-6. **Connect your OpenRouter key**:
+6. **Connect your API key**:
    - Visit [openrouter.ai/keys](https://openrouter.ai/keys) to generate an API key.
    - Paste the key in the setup prompt and click **Test and Save Key**.
+   - For another provider, open **Settings → API connection**, choose **Custom OpenAI-compatible API**, enter its API Base URL and exact Model ID, then select **Apply connection**. Close Settings and connect a key issued by that provider. See the compatibility requirements below.
    - Optionally, build your CV at `/cv` and add a job posting in the **Context** panel, then ask the assistant to compare them or to quiz you.
 
 In development, `/dev` shows the context and quiz UI states with fixture data (it returns 404 in production).
@@ -183,7 +184,7 @@ The app bundles two English `SKILL.md` instruction sets:
 1. Save vacancies on `/jobs`. For comparison or personalized interviews, add professional information to your CV on `/cv` and review privacy marks.
 2. Return to chat, choose a **Career skill**, then explicitly choose a **Selected vacancy**. Comparison requires professional CV evidence; an interview can run without a CV.
 3. Open **Preview what will be shared with AI**. It shows the exact vacancy snapshot and professional CV evidence for the selected skill. Personal contact fields and private fields/sections are omitted. Known private values repeated in visible evidence are masked; arbitrary unmarked free text should still be reviewed by the user.
-4. With your OpenRouter key configured, select **Compare my CV** or **Start mock interview**. Both modes work even if the selected model does not support tool calls. Continue by sending follow-up questions or interview answers in the same chat.
+4. With your provider key configured, select **Compare my CV** or **Start mock interview**. Both modes work even if the selected model does not support tool calls. Continue by sending follow-up questions or interview answers in the same chat.
 5. Use **Restart skill session** to begin again. Changing mode, vacancy, CV sharing, the shared CV revision, or the vacancy snapshot revision prevents earlier skill-context messages from being resent to the model. Earlier displayed messages remain in local chat history.
 
 ### Implementation and boundaries
@@ -198,3 +199,13 @@ The app bundles two English `SKILL.md` instruction sets:
 - Comparison tables render through GFM Markdown while existing HTML escaping and source-link checks remain in place.
 
 Verification covers bundled instruction integrity, privacy filtering, source selection, task validation, canonical server instruction loading, no-tool-model requests, interview history continuity, context isolation, and table rendering. Actual model compliance and answer quality require a user's API key and model; fixture tests do not substitute for those live checks.
+
+## Manual API connection
+
+In **Settings → API connection**, choose **OpenRouter** or **Custom OpenAI-compatible API**. For a custom service, enter its public HTTPS API base (for example, `https://api.your-provider.com/v1`) and its exact model ID, then select **Apply connection**. Enter the key issued by that service in the key gate. The same applied connection serves chat, RAG/skill answers and quiz grading.
+
+Custom APIs must support Bearer authentication, an OpenAI-shaped `GET /models` response and streaming `POST /chat/completions`. Enable tool calling only if the selected provider/model supports it. RAG and career skills still work as text workflows when tool calling is off. Key checking reads `/models` without generating a completion; it does not guarantee generation access or balance for the selected model.
+
+Provider and model settings persist in this browser. Keys are stored with their provider identity in one atomic record, so changing provider or Base URL does not silently forward an old key to a new destination. Existing unscoped keys remain OpenRouter-only. The new connection's billing, privacy policy and model access belong to its provider.
+
+Only public HTTPS hosts on port 443 are supported. Local/private-network servers, URL credentials/query parameters and redirects are rejected; approved DNS addresses are pinned for each request. Native non-compatible APIs, custom auth headers and Responses-only services need separate adapters. See [API providers specification and verification](specs/api-providers/spec.md).

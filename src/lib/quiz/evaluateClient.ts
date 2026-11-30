@@ -37,19 +37,21 @@ export function buildEvaluationRequest(quiz: Quiz, model?: string, lookup = getA
 export type EvaluateClientResult = { ok: true; result: QuizResult } | { ok: false; error: ChatError };
 
 export async function requestEvaluation(quiz: Quiz, signal?: AbortSignal): Promise<EvaluateClientResult> {
+  const settings = getSettings();
+  const custom = settings.connection.kind === "custom";
   const key = getKey();
-  if (!key) return { ok: false, error: mapProviderError(401) };
+  if (!key) return { ok: false, error: mapProviderError(401, undefined, custom) };
 
   let res: Response;
   try {
     res = await fetch("/api/quiz/evaluate", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify(buildEvaluationRequest(quiz, getSettings().selectedModel)),
+      body: JSON.stringify({ ...buildEvaluationRequest(quiz, settings.selectedModel), connection: settings.connection }),
       signal,
     });
   } catch (err) {
-    return { ok: false, error: mapProviderError(err, key) };
+    return { ok: false, error: mapProviderError(err, key, custom) };
   }
 
   let json: any = null;
@@ -64,7 +66,7 @@ export async function requestEvaluation(quiz: Quiz, signal?: AbortSignal): Promi
       return { ok: false, error: { kind: json.kind, message: json.message, isKeyError: json.isKeyError } };
     }
     const detail = json?.message || json?.error;
-    return { ok: false, error: mapProviderError(detail ? new Error(detail) : res.status, key) };
+    return { ok: false, error: mapProviderError(detail ? new Error(detail) : res.status, key, custom) };
   }
 
   // Validate again in the browser before showing any score.

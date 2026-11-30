@@ -38,16 +38,16 @@ describe("keyStore", () => {
 
   it("stores key in sessionStorage by default when remember is false", () => {
     saveKey("sk-or-test-session-key", false);
-    expect(mockSession.getItem("job_search_assistant_api_key_v1")).toBe("sk-or-test-session-key");
-    expect(mockLocal.getItem("job_search_assistant_api_key_v1")).toBeNull();
+    expect(JSON.parse(mockSession.getItem("job_search_assistant_connection_key_v2")!)).toEqual({ key: "sk-or-test-session-key", owner: "openrouter" });
+    expect(mockLocal.getItem("job_search_assistant_connection_key_v2")).toBeNull();
     expect(getKey()).toBe("sk-or-test-session-key");
     expect(isKeyRemembered()).toBe(false);
   });
 
   it("stores key in localStorage only when remember is true", () => {
     saveKey("sk-or-test-local-key", true);
-    expect(mockLocal.getItem("job_search_assistant_api_key_v1")).toBe("sk-or-test-local-key");
-    expect(mockSession.getItem("job_search_assistant_api_key_v1")).toBeNull();
+    expect(JSON.parse(mockLocal.getItem("job_search_assistant_connection_key_v2")!)).toEqual({ key: "sk-or-test-local-key", owner: "openrouter" });
+    expect(mockSession.getItem("job_search_assistant_connection_key_v2")).toBeNull();
     expect(getKey()).toBe("sk-or-test-local-key");
     expect(isKeyRemembered()).toBe(true);
   });
@@ -56,8 +56,8 @@ describe("keyStore", () => {
     saveKey("sk-or-test-key", true);
     removeKey();
     expect(getKey()).toBeNull();
-    expect(mockSession.getItem("job_search_assistant_api_key_v1")).toBeNull();
-    expect(mockLocal.getItem("job_search_assistant_api_key_v1")).toBeNull();
+    expect(mockSession.getItem("job_search_assistant_connection_key_v2")).toBeNull();
+    expect(mockLocal.getItem("job_search_assistant_connection_key_v2")).toBeNull();
     expect(isKeyRemembered()).toBe(false);
   });
 

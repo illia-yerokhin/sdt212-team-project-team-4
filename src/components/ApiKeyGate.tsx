@@ -1,20 +1,30 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { KeyRound, ExternalLink, Loader2, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { validateKeyFormat } from "@/lib/provider";
+import { validateKeyFormat } from "@/lib/providerConfig";
+import { getSettings, SETTINGS_CHANGED_EVENT } from "@/lib/settings";
 import { ChatError } from "@/lib/types";
 
 interface ApiKeyGateProps {
   onSaveKey: (key: string, remember: boolean) => Promise<{ success: boolean; error?: string }>;
   isTesting: boolean;
   testError: ChatError | null;
+  onConfigure?: () => void;
 }
 
-export function ApiKeyGate({ onSaveKey, isTesting, testError }: ApiKeyGateProps) {
+export function ApiKeyGate({ onSaveKey, isTesting, testError, onConfigure }: ApiKeyGateProps) {
   const [inputKey, setInputKey] = useState("");
   const [remember, setRemember] = useState(false);
   const [formatWarning, setFormatWarning] = useState<string | null>(null);
+  const [settings, setSettings] = useState(getSettings);
+  const custom = settings.connection.kind === "custom";
+  useEffect(() => {
+    const refresh = () => { setSettings(getSettings()); setInputKey(""); setFormatWarning(null); };
+    window.addEventListener(SETTINGS_CHANGED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => { window.removeEventListener(SETTINGS_CHANGED_EVENT, refresh); window.removeEventListener("storage", refresh); };
+  }, []);
 
   const handleKeyChange = (val: string) => {
     setInputKey(val);
@@ -22,7 +32,7 @@ export function ApiKeyGate({ onSaveKey, isTesting, testError }: ApiKeyGateProps)
       setFormatWarning(null);
       return;
     }
-    const check = validateKeyFormat(val);
+    const check = validateKeyFormat(val, settings.connection);
     setFormatWarning(check.warning || null);
   };
 
@@ -38,14 +48,19 @@ export function ApiKeyGate({ onSaveKey, isTesting, testError }: ApiKeyGateProps)
         <div className="p-2 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-xl">
           <KeyRound className="w-5 h-5" />
         </div>
-        <h2 className="text-base font-semibold">Connect your OpenRouter API Key</h2>
+        <h2 className="text-base font-semibold">{custom ? "Connect your API key" : "Connect your OpenRouter API Key"}</h2>
       </div>
 
       <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-        This assistant runs on your own OpenRouter account (bring-your-own-key). The key is stored only in your browser and used per-request. Free tier models cost \$0.
+        Your key is stored only in this browser and forwarded through this app's server to your selected provider. You use your own provider account.
       </p>
+      <div className="break-all text-xs text-slate-600 dark:text-slate-300">
+        <p>Provider: {custom ? "Custom OpenAI-compatible API" : "OpenRouter"}</p>
+        {settings.connection.kind === "custom" && <><p>API Base URL: {settings.connection.baseUrl}</p><p>Model: {settings.selectedModel}</p><p className="mt-1">Connection testing checks /models without generating a billed chat response.</p></>}
+        {onConfigure && <button type="button" onClick={onConfigure} disabled={isTesting} className="mt-2 text-blue-600 underline dark:text-blue-400">Change provider or model</button>}
+      </div>
 
-      <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl text-xs text-slate-600 dark:text-slate-300 space-y-1 border border-slate-200/80 dark:border-slate-800">
+      {!custom && <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl text-xs text-slate-600 dark:text-slate-300 space-y-1 border border-slate-200/80 dark:border-slate-800">
         <div className="font-medium text-slate-800 dark:text-slate-200">Don&apos;t have an OpenRouter key yet?</div>
         <div>
           1. Sign up or log in at{" "}
@@ -59,12 +74,12 @@ export function ApiKeyGate({ onSaveKey, isTesting, testError }: ApiKeyGateProps)
           </a>
         </div>
         <div>2. Create a key and paste it below. You can chat immediately using our included free models!</div>
-      </div>
+      </div>}
 
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         <div className="space-y-1.5">
           <label htmlFor="apiKeyInput" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            OpenRouter API Key
+            {custom ? "API Key" : "OpenRouter API Key"}
           </label>
           <input
             id="apiKeyInput"
@@ -72,7 +87,7 @@ export function ApiKeyGate({ onSaveKey, isTesting, testError }: ApiKeyGateProps)
             autoComplete="off"
             value={inputKey}
             onChange={(e) => handleKeyChange(e.target.value)}
-            placeholder="sk-or-v1-..."
+            placeholder={custom ? "API key for the selected provider" : "sk-or-v1-..."}
             disabled={isTesting}
             className="w-full px-3.5 py-2.5 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
           />
@@ -112,7 +127,7 @@ export function ApiKeyGate({ onSaveKey, isTesting, testError }: ApiKeyGateProps)
           {isTesting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Testing key with OpenRouter...</span>
+              <span>Testing API connection...</span>
             </>
           ) : (
             <>

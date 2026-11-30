@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getOpenRouterProvider } from "@/lib/provider";
+import { getOpenRouterProvider, getCustomProvider } from "@/lib/provider";
+import { DEFAULT_CONNECTION } from "@/lib/providerConfig";
+import { ProviderConnectionError } from "@/lib/providerTransport";
 import { MAX_BODY_BYTES } from "@/lib/agentLimits";
 import { mapProviderError } from "@/lib/errors";
 import { EvaluationRequestSchema } from "@/lib/quiz/schema";
@@ -12,6 +14,7 @@ import { evaluateQuiz } from "@/lib/quiz/evaluate";
  */
 export async function POST(req: NextRequest) {
   let userKey = "";
+  let custom = false;
   try {
     userKey = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
     if (!userKey) {
@@ -48,7 +51,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Answers refer to unknown questions." }, { status: 400 });
     }
 
-    const model = getOpenRouterProvider(userKey)(data.model ?? "google/gemma-4-31b-it:free");
+    const connection = data.connection ?? DEFAULT_CONNECTION;
+    custom = connection.kind === "custom";
+    if (custom && !data.model?.trim()) return NextResponse.json({ ok: false, error: "Enter a model ID for the custom API." }, { status: 400 });
+    const model = connection.kind === "custom"
+      ? getCustomProvider(userKey, connection).chat(data.model!)
+      : getOpenRouterProvider(userKey)(data.model ?? "google/gemma-4-31b-it:free");
     const outcome = await evaluateQuiz(model, data);
 
     if (!outcome.ok) {
@@ -63,9 +71,10 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, result: outcome.result, mode: outcome.mode });
   } catch (error: any) {
-    const mapped = mapProviderError(error, userKey);
+    const mapped = mapProviderError(error, userKey, custom);
+    if (error instanceof ProviderConnectionError) mapped.message = error.message;
     const msg = error instanceof Error ? error.message : String(error);
-    console.error("Quiz evaluation error:", userKey ? msg.split(userKey).join("[REDACTED]") : msg);
+    console.error("Quiz evaluation error:", custom ? { statusCode: error?.statusCode ?? 500 } : userKey ? msg.split(userKey).join("[REDACTED]") : msg);
     const status = typeof error?.statusCode === "number" ? error.statusCode : 500;
     return NextResponse.json(
       { ok: false, kind: mapped.kind, message: mapped.message, isKeyError: mapped.isKeyError },

@@ -225,7 +225,8 @@ export function getProviderErrorDiagnostics(
 
 export function mapProviderError(
   statusCodeOrError: number | Error | unknown,
-  keyToScrub?: string
+  keyToScrub?: string,
+  customProvider = false,
 ): ChatError {
   let kind: ErrorKind = "general_error";
   let message = "An unexpected error occurred. Please try again.";
@@ -319,5 +320,15 @@ export function mapProviderError(
     }
   }
 
+  if (customProvider) {
+    const messages: Partial<Record<ErrorKind, string>> = {
+      invalid_key: "The API key was rejected by the selected provider. Check the key and API Base URL in Settings.",
+      no_credit: "The selected provider reported a billing or quota limit. Check your account and model access.",
+      rate_limit: "The selected provider rate-limited this request. Wait and try again.",
+      provider_unavailable: "The API endpoint or model is unavailable. Check the API Base URL and exact model ID in Settings.",
+      general_error: "The API request failed. Check the Base URL, model ID and compatibility with Chat Completions.",
+    };
+    message = messages[kind] ?? message;
+  }
   return { kind, message: scrub(message), isKeyError };
 }

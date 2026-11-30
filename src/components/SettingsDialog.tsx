@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { DEFAULT_MODELS, AppSettings, getSettings, saveSettings } from "@/lib/settings";
 import { X, Key, Trash2, Cpu, AlertCircle, Check, Sun, Moon } from "lucide-react";
+import { ProviderConnectionSettings } from "./ProviderConnectionSettings";
 
 interface SettingsDialogProps {
   isOpen: boolean;
@@ -130,6 +131,13 @@ export function SettingsDialog({
           </p>
         </div>
 
+        <ProviderConnectionSettings key={`${settings.connection.kind}:${settings.connection.kind === "custom" ? settings.connection.baseUrl : ""}:${settings.selectedModel}`} settings={settings} onApplied={(updated) => {
+          setSettingsState(updated);
+          setIsCustom(!DEFAULT_MODELS.some((model) => model.id === updated.selectedModel));
+          setCustomModel(updated.selectedModel);
+          showSavedToast();
+        }} />
+
         {/* API Key Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -163,12 +171,12 @@ export function SettingsDialog({
             )}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Your key never leaves your browser except to forward requests directly to OpenRouter.
+            Your key is forwarded through this app's server only to the API provider configured above.
           </p>
         </div>
 
         {/* Model Selection Section */}
-        <div className="space-y-3">
+        {settings.connection.kind === "openrouter" && <div className="space-y-3">
           <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wider">
             <Cpu className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>AI Model Selection</span>
@@ -253,11 +261,12 @@ export function SettingsDialog({
           )}
         </div>
 
+        }
         {/* Billing Statement */}
         <div className="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-1">
           <div className="font-semibold text-slate-700 dark:text-slate-300">Billing & Pricing Notice</div>
           <p className="text-[11px] leading-relaxed">
-            All LLM requests are billed directly to your own OpenRouter account. Models marked <strong>FREE</strong> cost \$0 to run.
+            Requests use your account with the selected provider. Custom API pricing, credits and model access are determined by that provider. OpenRouter models marked FREE use its free tier and may have limits.
           </p>
         </div>
 

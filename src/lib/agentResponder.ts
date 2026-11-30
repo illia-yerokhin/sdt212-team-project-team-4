@@ -145,6 +145,7 @@ export const agentResponder: Responder = async function* ({
   }
 
   const settings = getSettings();
+  const customProvider = settings.connection?.kind === "custom";
   const model = settings.selectedModel;
   const careerTask = context?.careerTask ? CareerTaskSchema.parse(context.careerTask) : undefined;
   const careerStamp = careerTask ? careerMessageContext(careerTask) : undefined;
@@ -211,6 +212,7 @@ export const agentResponder: Responder = async function* ({
       body: JSON.stringify({
         messages: currentMessages,
         model,
+        connection: settings.connection,
         tools: clientTools,
         contextSources: attached.items.length > 0 ? attached.items : undefined,
         retrieval,
@@ -228,7 +230,7 @@ export const agentResponder: Responder = async function* ({
       } catch {
         // ignore JSON parse error
       }
-      const mapped = mapProviderError(detailedMsg ? new Error(detailedMsg) : errKind, key);
+      const mapped = mapProviderError(detailedMsg ? new Error(detailedMsg) : errKind, key, customProvider);
       throw new Error(mapped.message);
     }
 
@@ -322,7 +324,7 @@ export const agentResponder: Responder = async function* ({
       }
 
       if (chunk.type === "error") {
-        const mapped = mapProviderError(new Error(chunk.message), key);
+        const mapped = mapProviderError(new Error(chunk.message), key, customProvider);
         streamError = new Error(mapped.message);
       }
 
