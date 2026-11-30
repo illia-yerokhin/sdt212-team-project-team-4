@@ -21,6 +21,16 @@ function plainDescription(markup: string): string {
   return $.root().text().replace(/[\t\r ]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+// DOU escapes entities in feed titles twice (`&amp;nbsp;`), so one layer survives XML parsing.
+const NAMED_ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">" };
+function decodeTitleEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+    if (entity[0] !== "#") return NAMED_ENTITIES[entity.toLowerCase()] ?? match;
+    const code = entity[1] === "x" || entity[1] === "X" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code === 0xa0 ? 0x20 : code) : match;
+  });
+}
+
 export function parseDouFeed(xml: string, limit: number, fetchedAt = Date.now()): { vacancies: Vacancy[]; warnings: string[] } {
   const $ = load(xml, { xmlMode: true });
   if ($("rss > channel").length !== 1) throw new DouError("parse_error", "DOU returned an unrecognized RSS feed. No vacancies were saved.");
@@ -33,7 +43,7 @@ export function parseDouFeed(xml: string, limit: number, fetchedAt = Date.now())
     const row = $(item);
     const sourceUrl = normalizeDouUrl(row.children("link").text().trim());
     if (!sourceUrl || seen.has(sourceUrl)) continue;
-    const fullTitle = row.children("title").text().trim();
+    const fullTitle = decodeTitleEntities(row.children("title").text()).trim();
     // DOU's feed title is "Role в Company, Location". Preserve source wording.
     const separator = fullTitle.lastIndexOf(" в ");
     const companyAndLocation = separator >= 0 ? fullTitle.slice(separator + 3) : "";

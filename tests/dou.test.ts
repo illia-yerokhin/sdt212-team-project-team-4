@@ -26,6 +26,11 @@ describe("DOU source and RSS parser", () => {
     expect(result.vacancies[0].description).not.toContain("<p>");
     expect(result.vacancies[0].publishedAt).toBe("Sun, 15 Nov 2026 10:00:00 GMT");
   });
+  it("decodes entities that DOU escapes twice in feed titles", () => {
+    const title = "Senior Backend Engineer (Java) в Acme &amp;amp; Co, від&amp;nbsp;$1200";
+    const result = parseDouFeed(feed(item().replace("Python Engineer в Example, Kyiv, remote", title)), 5);
+    expect(result.vacancies[0]).toMatchObject({ title: "Senior Backend Engineer (Java)", company: "Acme & Co", location: "від $1200" });
+  });
   it("deduplicates sources, respects the requested limit, and returns real RAG passages", () => {
     const result = parseDouFeed(feed(item(), item(), item(456), item(789)), 2);
     expect(result.vacancies).toHaveLength(2);
