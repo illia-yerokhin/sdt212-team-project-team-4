@@ -2,7 +2,19 @@ import type { CareerSelection, CareerMessageContext } from "./skills/context";
 
 export type Role = "user" | "assistant" | "system";
 
-export type ToolRisk = "read" | "write";
+/**
+ * What a tool can do, shown as its label in the chat:
+ * - read: only reads data the conversation may already use; runs at once.
+ * - write: changes the user's data (renames a chat, saves vacancies); needs approval.
+ * - privacy: shares private data with the model (the CV, an unattached material); needs approval.
+ */
+export type ToolRisk = "read" | "write" | "privacy";
+export const TOOL_RISKS: readonly ToolRisk[] = ["read", "write", "privacy"];
+
+/** Write and privacy tools wait for the user to press Approve. */
+export function needsApproval(risk: ToolRisk | undefined): boolean {
+  return risk === "write" || risk === "privacy";
+}
 export type ToolRunsOn = "client" | "server";
 
 export interface CitationSource {

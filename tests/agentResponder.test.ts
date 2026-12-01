@@ -78,7 +78,7 @@ function toolResultChunk(toolCallId: string, result: unknown): string {
   return `a:${JSON.stringify({ toolCallId, result })}\n`;
 }
 
-function localTool(name: string, risk: "read" | "write"): ToolDefinition {
+function localTool(name: string, risk: "read" | "write" | "privacy"): ToolDefinition {
   return {
     name,
     description: `Local ${name}`,
@@ -258,6 +258,24 @@ describe("agentResponder", () => {
       result: { ok: true },
     });
     expect(mockState.executionCalls).toHaveLength(1);
+    await iterator.return?.(undefined);
+  });
+
+  it("also waits for approval before executing a local privacy tool", async () => {
+    setupLocalTools(localTool("local_share", "privacy"));
+    queueResponses(
+      dataStreamResponse(toolCallChunk("share-1", "local_share", {})),
+      dataStreamResponse('0:"finished"\n'),
+    );
+    const iterator = agentResponder({
+      history: [{ id: "user-1", role: "user", content: "Use my CV", createdAt: 1 }],
+    })[Symbol.asyncIterator]();
+    expect((await iterator.next()).value).toMatchObject({ type: "tool_call", risk: "privacy" });
+    const approval = (await iterator.next()).value;
+    expect(approval.type).toBe("tool_approval");
+    approval.resolve(false);
+    expect((await iterator.next()).value).toMatchObject({ type: "tool_result", denied: true });
+    expect(mockState.executionCalls).toHaveLength(0);
     await iterator.return?.(undefined);
   });
 

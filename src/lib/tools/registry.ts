@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ToolRisk, ToolRunsOn } from "../types";
+import { TOOL_RISKS, ToolRisk, ToolRunsOn } from "../types";
 
 export interface ToolContext {
   conversationId?: string;
@@ -30,8 +30,8 @@ export class ToolRegistry {
     if (!tool.name || typeof tool.name !== "string") {
       throw new Error("Tool must have a valid name string.");
     }
-    if (!tool.risk || (tool.risk !== "read" && tool.risk !== "write")) {
-      throw new Error("Tool must be explicitly marked as 'read' or 'write'.");
+    if (!tool.risk || !TOOL_RISKS.includes(tool.risk)) {
+      throw new Error("Tool must be explicitly marked as 'read', 'write' or 'privacy'.");
     }
     if (!tool.runsOn || (tool.runsOn !== "client" && tool.runsOn !== "server")) {
       throw new Error("Tool must specify 'runsOn' as 'client' or 'server'.");

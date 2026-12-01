@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ToolCallRecord } from "@/lib/types";
+import { ToolCallRecord, ToolRisk, needsApproval } from "@/lib/types";
 import { sourceStore } from "@/lib/context/sourceStore";
 
 interface ToolCallCardProps {
@@ -36,9 +36,29 @@ const APPROVAL_COPY: Record<
   },
 };
 
+/** Label colour and the default approval hint for each kind of tool. */
+const RISK_STYLE: Record<ToolRisk, { badge: string; hint: string; title: string }> = {
+  read: {
+    badge: "bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800",
+    hint: "",
+    title: "Reads data only; runs without approval",
+  },
+  write: {
+    badge: "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800",
+    hint: "Approval required: this tool changes your data.",
+    title: "Changes your data; needs your approval",
+  },
+  privacy: {
+    badge: "bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border border-violet-300 dark:border-violet-800",
+    hint: "Approval required: this tool shares your private data with the AI model.",
+    title: "Shares private data with the AI model; needs your approval",
+  },
+};
+
 export function ToolCallCard({ toolCall, onApprove, onDeny }: ToolCallCardProps) {
   const isPending = toolCall.status === "pending_approval";
-  const isWrite = toolCall.risk === "write";
+  const isWrite = needsApproval(toolCall.risk);
+  const riskStyle = RISK_STYLE[toolCall.risk] ?? RISK_STYLE.write;
   const copy = APPROVAL_COPY[toolCall.toolName];
 
   return (
@@ -48,13 +68,7 @@ export function ToolCallCard({ toolCall, onApprove, onDeny }: ToolCallCardProps)
           <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
           Tool: <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-indigo-700 dark:text-indigo-300 font-mono">{toolCall.toolName}</code>
         </span>
-        <span
-          className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
-            isWrite
-              ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
-              : "bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800"
-          }`}
-        >
+        <span title={riskStyle.title} className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${riskStyle.badge}`}>
           {toolCall.risk}
         </span>
       </div>
@@ -114,7 +128,7 @@ export function ToolCallCard({ toolCall, onApprove, onDeny }: ToolCallCardProps)
       {isPending && isWrite && (
         <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
           <div className="text-amber-700 dark:text-amber-300 font-medium text-[11px]">
-            {copy ? "Your approval is needed." : "Approval required: this tool modifies your data."}
+            {copy ? "Your approval is needed." : riskStyle.hint}
           </div>
           <div className="flex gap-2">
             <button

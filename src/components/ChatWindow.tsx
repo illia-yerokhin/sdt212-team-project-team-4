@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Conversation, Message, ChatError, ToolCallRecord } from "@/lib/types";
+import { Conversation, Message, ChatError, ToolCallRecord, needsApproval } from "@/lib/types";
 import { Responder } from "@/lib/responder";
 import { trimHistory } from "@/lib/limits";
 import { MessageBubble } from "./MessageBubble";
@@ -22,13 +22,20 @@ import { CareerSkillControls } from "./CareerSkillControls";
 import { CareerSelectionSchema, careerMessageContext, sameCareerContext, type CareerSelection, type CareerTask } from "@/lib/skills/context";
 import { prepareCareerTask } from "@/lib/skills/clientContext";
 import { citedEvidence } from "@/lib/skills/evidence";
+import { DEFAULT_TITLE, normalizeTitle } from "@/lib/conversationTitle";
+
+interface ActiveStream {
+  controller: AbortController;
+  /** Approvals this stream is waiting for, so Stop denies only its own. */
+  toolCallIds: Set<string>;
+}
 
 interface ChatWindowProps {
   conversation: Conversation | null;
   responder: Responder;
   disabled?: boolean;
-  onSaveConversation: (conv: Conversation) => void;
-  onRenameConversation: (id: string, newTitle: string) => void;
+  onSaveConversation: (conv: Conversation, options?: { keepTitle?: boolean }) => void;
+  onRenameConversation: (id: string, newTitle: string) => boolean;
   onOpenSettings?: () => void;
 }
 
@@ -40,18 +47,40 @@ export function ChatWindow({
   onRenameConversation,
   onOpenSettings,
 }: ChatWindowProps) {
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [currentError, setCurrentError] = useState<ChatError | null>(null);
-  const [lastUserText, setLastUserText] = useState<string>("");
-  const abortControllerRef = useRef<AbortController | null>(null);
+  // Each conversation streams on its own: a reply in one chat neither blocks another
+  // chat nor can be stopped from it.
+  const streamsRef = useRef<Map<string, ActiveStream>>(new Map());
+  const [streamingIds, setStreamingIds] = useState<ReadonlySet<string>>(new Set());
+  const [errors, setErrors] = useState<Readonly<Record<string, ChatError | null>>>({});
+  const lastUserTextRef = useRef<Map<string, string>>(new Map());
   const pendingApprovalResolvers = useRef<Map<string, (approved: boolean) => void>>(new Map());
+  const isStreaming = Boolean(conversation && streamingIds.has(conversation.id));
+  const currentError = conversation ? errors[conversation.id] ?? null : null;
+  const setErrorFor = (conversationId: string, error: ChatError | null) =>
+    setErrors((prev) => ({ ...prev, [conversationId]: error }));
+
+  /** Ends one conversation's stream: denies its open approvals and frees the chat. */
+  const endStream = (conversationId: string, stream: ActiveStream) => {
+    for (const id of stream.toolCallIds) {
+      pendingApprovalResolvers.current.get(id)?.(false);
+      pendingApprovalResolvers.current.delete(id);
+    }
+    // A newer stream may already run in this chat after a Stop; leave it alone.
+    if (streamsRef.current.get(conversationId) !== stream) return;
+    streamsRef.current.delete(conversationId);
+    setStreamingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(conversationId);
+      return next;
+    });
+  };
   const [isContextOpen, setIsContextOpen] = useState(false);
   const library = useContextLibrary(conversation?.id ?? null);
   const savedSelection = CareerSelectionSchema.safeParse(conversation?.careerSelection);
   const selection = savedSelection.success ? savedSelection.data : null;
   const changeSelection = (next: CareerSelection | null) => {
     if (!conversation || isStreaming) return;
-    onSaveConversation({ ...conversation, careerSelection: next ?? undefined, updatedAt: Date.now() });
+    onSaveConversation({ ...conversation, careerSelection: next ?? undefined, updatedAt: Date.now() }, { keepTitle: true });
   };
 
   // Follow new content only while the user is at the bottom. Only the message list is
@@ -80,13 +109,11 @@ export function ChatWindow({
   }, [conversation?.messages, isStreaming]);
 
   const handleStop = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-      setIsStreaming(false);
-    }
-    for (const resolve of pendingApprovalResolvers.current.values()) resolve(false);
-    pendingApprovalResolvers.current.clear();
+    if (!conversation) return;
+    const stream = streamsRef.current.get(conversation.id);
+    if (!stream) return;
+    stream.controller.abort();
+    endStream(conversation.id, stream);
   };
 
   const handleApproveTool = (toolCallId: string) => {
@@ -106,13 +133,14 @@ export function ChatWindow({
   };
 
   const sendMessage = async (text: string) => {
-    if (!conversation) return;
-    setCurrentError(null);
-    setLastUserText(text);
+    if (!conversation || streamsRef.current.has(conversation.id)) return;
+    const conversationId = conversation.id;
+    setErrorFor(conversationId, null);
+    lastUserTextRef.current.set(conversationId, text);
     let careerTask: CareerTask | undefined;
     try { careerTask = selection ? prepareCareerTask(selection) : undefined; }
     catch (failure) {
-      setCurrentError({ kind: "validation_error", message: failure instanceof Error ? failure.message : "The career skill inputs are incomplete." });
+      setErrorFor(conversationId, { kind: "validation_error", message: failure instanceof Error ? failure.message : "The career skill inputs are incomplete." });
       return;
     }
     const career = careerTask ? careerMessageContext(careerTask) : undefined;
@@ -126,11 +154,10 @@ export function ChatWindow({
       career,
     };
 
-    const isFirstUserMessage = conversation.messages.length === 0;
+    // Name an untitled chat after its first message; a title the user set is kept.
     let updatedTitle = conversation.title;
-    if (isFirstUserMessage || conversation.title === "New Conversation") {
-      updatedTitle = text.slice(0, 32).trim() + (text.length > 32 ? "..." : "");
-      onRenameConversation(conversation.id, updatedTitle);
+    if (conversation.title === DEFAULT_TITLE) {
+      updatedTitle = normalizeTitle(text.slice(0, 32) + (text.length > 32 ? "..." : "")) ?? DEFAULT_TITLE;
     }
 
     const messagesWithUser = [...conversation.messages, userMessage];
@@ -154,16 +181,17 @@ export function ChatWindow({
     };
 
     let activeMessages = [...messagesWithUser, assistantMessage];
-    onSaveConversation({
-      ...updatedConv,
-      messages: activeMessages,
-    });
+    // Saves during the reply keep the latest title, so a rename made meanwhile sticks.
+    const saveReply = (messages: Message[]) =>
+      onSaveConversation({ ...updatedConv, updatedAt: Date.now(), messages }, { keepTitle: true });
+    saveReply(activeMessages);
 
     // Sending a message means the user wants to see the reply.
     followRef.current = true;
-    setIsStreaming(true);
     const controller = new AbortController();
-    abortControllerRef.current = controller;
+    const stream: ActiveStream = { controller, toolCallIds: new Set() };
+    streamsRef.current.set(conversationId, stream);
+    setStreamingIds((prev) => new Set(prev).add(conversationId));
 
     try {
       const historyToPass = trimHistory(messagesWithUser.filter((message) => sameCareerContext(message.career, career)));
@@ -173,7 +201,7 @@ export function ChatWindow({
         conversationId: conversation.id,
         lastUserText: text,
         onRenameConversation: (newTitle: string) => {
-          onRenameConversation(conversation.id, newTitle);
+          if (!onRenameConversation(conversation.id, newTitle)) throw new Error("The title is empty.");
         },
       };
 
@@ -189,25 +217,21 @@ export function ChatWindow({
           event.sources.forEach((source) => sources.set(source.sourceId, source));
           assistantMessage = { ...assistantMessage, sources: [...sources.values()] };
           activeMessages = [...messagesWithUser, assistantMessage];
-          onSaveConversation({ ...updatedConv, updatedAt: Date.now(), messages: activeMessages });
+          saveReply(activeMessages);
         } else if (event.type === "text") {
           assistantMessage = {
             ...assistantMessage,
             content: assistantMessage.content + event.text,
           };
           activeMessages = [...messagesWithUser, assistantMessage];
-          onSaveConversation({
-            ...updatedConv,
-            updatedAt: Date.now(),
-            messages: activeMessages,
-          });
+          saveReply(activeMessages);
         } else if (event.type === "tool_call") {
           const newToolCall: ToolCallRecord = {
             toolCallId: event.toolCallId,
             toolName: event.toolName,
             args: event.args,
             risk: event.risk,
-            status: event.risk === "write" ? "pending_approval" : "executing",
+            status: needsApproval(event.risk) ? "pending_approval" : "executing",
             tainted: event.tainted,
           };
           // Text written before a tool call is a step note, not the final answer.
@@ -217,13 +241,10 @@ export function ChatWindow({
             toolCalls: [...(assistantMessage.toolCalls || []), newToolCall],
           };
           activeMessages = [...messagesWithUser, assistantMessage];
-          onSaveConversation({
-            ...updatedConv,
-            updatedAt: Date.now(),
-            messages: activeMessages,
-          });
+          saveReply(activeMessages);
         } else if (event.type === "tool_approval") {
           pendingApprovalResolvers.current.set(event.toolCallId, event.resolve);
+          stream.toolCallIds.add(event.toolCallId);
         } else if (event.type === "tool_result") {
           const toolCalls = (assistantMessage.toolCalls || []).map((tc) =>
             tc.toolCallId === event.toolCallId
@@ -240,17 +261,13 @@ export function ChatWindow({
             toolCalls,
           };
           activeMessages = [...messagesWithUser, assistantMessage];
-          onSaveConversation({
-            ...updatedConv,
-            updatedAt: Date.now(),
-            messages: activeMessages,
-          });
+          saveReply(activeMessages);
         }
       }
     } catch (err: any) {
       if (err.name !== "AbortError") {
         const mapped = mapProviderError(err, undefined, getSettings().connection.kind === "custom");
-        setCurrentError(mapped);
+        setErrorFor(conversationId, mapped);
       }
     } finally {
       // No text after the last tool step: the last note was the answer.
@@ -261,12 +278,9 @@ export function ChatWindow({
       if (finalized !== assistantMessage) {
         assistantMessage = finalized;
         activeMessages = [...messagesWithUser, assistantMessage];
-        onSaveConversation({ ...updatedConv, updatedAt: Date.now(), messages: activeMessages });
+        saveReply(activeMessages);
       }
-      for (const resolve of pendingApprovalResolvers.current.values()) resolve(false);
-      pendingApprovalResolvers.current.clear();
-      setIsStreaming(false);
-      abortControllerRef.current = null;
+      endStream(conversationId, stream);
     }
   };
 
@@ -295,6 +309,7 @@ export function ChatWindow({
   };
 
   const handleRetry = () => {
+    const lastUserText = conversation ? lastUserTextRef.current.get(conversation.id) : undefined;
     if (lastUserText) {
       sendMessage(lastUserText);
     }
@@ -350,7 +365,7 @@ export function ChatWindow({
         <ErrorBanner
           error={currentError}
           onRetry={handleRetry}
-          onDismiss={() => setCurrentError(null)}
+          onDismiss={() => { if (conversation) setErrorFor(conversation.id, null); }}
           onOpenSettings={onOpenSettings}
         />
 

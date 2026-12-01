@@ -17,9 +17,9 @@ function saveProfile() {
 describe("request_cv_access", () => {
   beforeEach(() => installWindowStorage());
 
-  it("is a write tool, so the user must approve it, and its result counts as untrusted", () => {
+  it("is a privacy tool, so the user must approve it, and its result counts as untrusted", () => {
     const tool = defaultToolRegistry.get("request_cv_access");
-    expect(tool?.risk).toBe("write");
+    expect(tool?.risk).toBe("privacy");
     expect(tool?.runsOn).toBe("client");
     expect(UNTRUSTED_RESULT_TOOLS.has("request_cv_access")).toBe(true);
   });

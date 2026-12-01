@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { ToolDefinition, ToolContext } from "./registry";
+import { MAX_TITLE_CHARS, normalizeTitle } from "../conversationTitle";
 
 const RenameArgsSchema = z.object({
   title: z
     .string()
     .trim()
     .min(1, "Title cannot be empty")
-    .max(80, "Title cannot exceed 80 characters"),
+    .max(MAX_TITLE_CHARS, `Title cannot exceed ${MAX_TITLE_CHARS} characters`),
 });
 
 export type RenameArgs = z.infer<typeof RenameArgsSchema>;
@@ -37,10 +38,12 @@ export const renameConversationTool: ToolDefinition<RenameArgs, RenameResult> = 
     if (!context?.onRenameConversation) {
       throw new Error("Missing onRenameConversation callback in execution context.");
     }
-    context.onRenameConversation(args.title);
+    const newTitle = normalizeTitle(args.title);
+    if (!newTitle) throw new Error("Title cannot be empty");
+    context.onRenameConversation(newTitle);
     return {
       success: true,
-      newTitle: args.title,
+      newTitle,
     };
   },
 };

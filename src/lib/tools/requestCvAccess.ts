@@ -12,7 +12,7 @@ const ArgsSchema = z.object({
 export type RequestCvAccessArgs = z.infer<typeof ArgsSchema>;
 
 /**
- * Lets the agent ask the user to share their private-safe CV. It is a `write` tool,
+ * Lets the agent ask the user to share their private-safe CV. It is a `privacy` tool,
  * so nothing happens until the user presses Approve on the card. Approving turns on
  * "Share my CV" (the same switch as in the Context panel) and returns the redacted CV.
  */
@@ -29,8 +29,8 @@ export const requestCvAccessTool: ToolDefinition<RequestCvAccessArgs, UntrustedE
     required: ["reason"],
     additionalProperties: false,
   },
-  // Changes a sharing setting and sends the redacted CV to the model: needs approval.
-  risk: "write",
+  // Shares the redacted CV with the model and turns on CV sharing: needs approval.
+  risk: "privacy",
   runsOn: "client",
   execute: () => {
     const profile = loadProfileSource();
