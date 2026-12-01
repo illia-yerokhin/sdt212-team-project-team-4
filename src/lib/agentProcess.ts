@@ -1,4 +1,4 @@
-import type { Message, ToolCallRecord } from "./types";
+import { needsApproval, type Message, type ToolCallRecord } from "./types";
 
 /**
  * Splits an assistant reply into its work log (tool steps and the text written
@@ -29,7 +29,7 @@ export function finalizeProcess(message: Message): Message {
 
 /** Cards the user must see or act on stay outside the collapsed log. */
 export function isPinnedToolCall(tc: ToolCallRecord): boolean {
-  return tc.toolName === "create_quiz" || tc.risk === "write";
+  return tc.toolName === "create_quiz" || needsApproval(tc.risk);
 }
 
 const LABELS: Record<string, [running: string, done: string]> = {

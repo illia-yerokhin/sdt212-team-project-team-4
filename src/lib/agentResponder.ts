@@ -5,6 +5,7 @@ import { defaultToolRegistry } from "./tools";
 import { UNTRUSTED_RESULT_TOOLS } from "./tools/getContextSource";
 import { mapProviderError } from "./errors";
 import { MAX_TOOL_STEPS } from "./agentLimits";
+import { needsApproval } from "./types";
 import { buildAttachedBlock } from "./context/resolve";
 import { MAX_CONTEXT_CHARS } from "./context/schema";
 import { UNTRUSTED_NOTICE } from "./context/untrusted";
@@ -276,7 +277,7 @@ export const agentResponder: Responder = async function* ({
           serverResultReceived: false,
         };
 
-        if (localTool?.risk === "write") {
+        if (needsApproval(localTool?.risk)) {
           pending.approvalPromise = new Promise<boolean>((resolve) => {
             pending.resolveApproval = resolve;
           });
@@ -292,11 +293,11 @@ export const agentResponder: Responder = async function* ({
             toolName: chunk.call.toolName,
             args: chunk.call.args,
             risk: localTool ? localTool.risk : "read",
-            tainted: localTool?.risk === "write" ? writeTainted : undefined,
+            tainted: needsApproval(localTool?.risk) ? writeTainted : undefined,
           },
         ];
 
-        if (localTool?.risk === "write" && pending.resolveApproval) {
+        if (localTool && needsApproval(localTool.risk) && pending.resolveApproval) {
           events.push({
             type: "tool_approval",
             toolCallId: chunk.call.toolCallId,
@@ -365,7 +366,7 @@ export const agentResponder: Responder = async function* ({
 
     if (streamError) {
       for (const pending of calls) {
-        if (pending.localTool?.risk === "write") {
+        if (needsApproval(pending.localTool?.risk)) {
           pending.resolveApproval?.(false);
         }
 

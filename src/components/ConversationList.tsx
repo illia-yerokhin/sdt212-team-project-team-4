@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Conversation } from "@/lib/types";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Plus, Trash2, MessageSquare, Settings as SettingsIcon, Sun, Moon, FileText, BriefcaseBusiness } from "lucide-react";
+import { MAX_TITLE_CHARS } from "@/lib/conversationTitle";
+import { Plus, Trash2, Pencil, MessageSquare, Settings as SettingsIcon, Sun, Moon, FileText, BriefcaseBusiness } from "lucide-react";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -12,6 +13,8 @@ interface ConversationListProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
+  /** Returns false when the title is rejected (empty). */
+  onRename?: (id: string, title: string) => boolean;
   onClearAll: (options: { removeKey: boolean }) => void;
   onOpenSettings: () => void;
   theme?: "light" | "dark";
@@ -24,6 +27,7 @@ export function ConversationList({
   onSelect,
   onNew,
   onDelete,
+  onRename,
   onClearAll,
   onOpenSettings,
   theme = "light",
@@ -32,6 +36,20 @@ export function ConversationList({
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [isClearAllOpen, setIsClearAllOpen] = useState(false);
   const [removeKeyToo, setRemoveKeyToo] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftTitle, setDraftTitle] = useState("");
+
+  const startRename = (conv: Conversation) => {
+    setEditingId(conv.id);
+    setDraftTitle(conv.title);
+  };
+  const cancelRename = () => setEditingId(null);
+  const commitRename = () => {
+    if (!editingId) return;
+    // An empty title is rejected and the old one stays.
+    onRename?.(editingId, draftTitle);
+    setEditingId(null);
+  };
 
   const closeClearAll = () => {
     setIsClearAllOpen(false);
@@ -103,6 +121,7 @@ export function ConversationList({
         ) : (
           conversations.map((conv) => {
             const isActive = conv.id === activeId;
+            const isEditing = conv.id === editingId;
             const formattedDate = new Date(conv.updatedAt).toLocaleDateString(undefined, {
               month: "short",
               day: "numeric",
@@ -116,12 +135,46 @@ export function ConversationList({
                     ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 font-medium shadow-sm border border-slate-200/80 dark:border-transparent"
                     : "text-slate-700 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200"
                 }`}
-                onClick={() => onSelect(conv.id)}
+                onClick={() => { if (!isEditing) onSelect(conv.id); }}
+                onDoubleClick={() => { if (onRename && !isEditing) startRename(conv); }}
               >
                 <div className="truncate flex-1 pr-2">
-                  <div className="truncate text-xs font-normal text-slate-800 dark:text-slate-200">{conv.title || "New Chat"}</div>
+                  {isEditing ? (
+                    <input
+                      autoFocus
+                      value={draftTitle}
+                      maxLength={MAX_TITLE_CHARS}
+                      onChange={(e) => setDraftTitle(e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") { e.preventDefault(); commitRename(); }
+                        else if (e.key === "Escape") { e.preventDefault(); cancelRename(); }
+                      }}
+                      onBlur={commitRename}
+                      aria-label="Conversation title"
+                      className="w-full text-xs px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-blue-400 dark:border-blue-600 outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                  ) : (
+                    <div className="truncate text-xs font-normal text-slate-800 dark:text-slate-200" title={conv.title}>{conv.title || "New Chat"}</div>
+                  )}
                   <div className="text-[10px] text-slate-400 dark:text-slate-500">{formattedDate}</div>
                 </div>
+
+                {onRename && !isEditing && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startRename(conv);
+                    }}
+                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded transition"
+                    title="Rename chat"
+                    aria-label={`Rename conversation ${conv.title}`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -129,7 +182,7 @@ export function ConversationList({
                     e.stopPropagation();
                     setDeleteTargetId(conv.id);
                   }}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 rounded transition"
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-slate-400 hover:text-rose-500 rounded transition"
                   title="Delete chat"
                   aria-label={`Delete conversation ${conv.title}`}
                 >

@@ -14,9 +14,9 @@ function savePosting(text = "Senior Node.js developer") {
 describe("request_source_access", () => {
   beforeEach(() => installWindowStorage());
 
-  it("is a write tool, so the user must approve it, and its result counts as untrusted", () => {
+  it("is a privacy tool, so the user must approve it, and its result counts as untrusted", () => {
     const tool = defaultToolRegistry.get("request_source_access");
-    expect(tool?.risk).toBe("write");
+    expect(tool?.risk).toBe("privacy");
     expect(tool?.runsOn).toBe("client");
     expect(UNTRUSTED_RESULT_TOOLS.has("request_source_access")).toBe(true);
   });

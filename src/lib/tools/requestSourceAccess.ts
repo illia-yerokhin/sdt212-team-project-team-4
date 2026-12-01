@@ -13,7 +13,7 @@ export type RequestSourceAccessArgs = z.infer<typeof ArgsSchema>;
 
 /**
  * Lets the agent ask to read a saved material that is not attached to this
- * conversation. It is a `write` tool, so nothing is read until the user presses
+ * conversation. It is a `privacy` tool, so nothing is read until the user presses
  * Approve. Approving attaches the material to the conversation and returns it.
  */
 export const requestSourceAccessTool: ToolDefinition<RequestSourceAccessArgs, UntrustedEnvelope> = {
@@ -31,7 +31,7 @@ export const requestSourceAccessTool: ToolDefinition<RequestSourceAccessArgs, Un
     additionalProperties: false,
   },
   // Gives the model a material the user did not attach: needs approval.
-  risk: "write",
+  risk: "privacy",
   runsOn: "client",
   execute: ({ id }, context?: ToolContext) => {
     const conversationId: string | undefined = context?.conversationId;

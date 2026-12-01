@@ -89,6 +89,7 @@ export default function Home() {
             setIsMobileMenuOpen(false);
           }}
           onDelete={deleteConversation}
+          onRename={renameConversation}
           onClearAll={({ removeKey }) => {
             clearAllConversations();
             if (removeKey) removeApiKey();
